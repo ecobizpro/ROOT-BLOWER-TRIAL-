@@ -1,0 +1,6 @@
+{
+  "name": "RootsCAD Studio — 3-Lobe vs Bi-Lobe SolidWorks & ANSYS CAE",
+  "description": "Interactive 3D CAD assembly, ANSYS Fluent CFD, ANSYS Mechanical FEA/Vibration, and 2D engineering drawing studio comparing 3-Lobe and Bi-Lobe Roots Blower skids.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
