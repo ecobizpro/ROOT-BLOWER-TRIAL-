@@ -1,0 +1,6 @@
+{
+  "name": "RootsCAD Studio — 3-Lobe vs Bi-Lobe 3D CAD & CAE",
+  "description": "Interactive 3D CAD assembly, CFD flow analysis, structural FEA/vibration, and 2D engineering drawing studio comparing 3-Lobe and Bi-Lobe Roots Blower skids.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
