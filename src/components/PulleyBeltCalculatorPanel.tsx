@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
   Calculator,
   CheckCircle2,
   CircleDot,
+  Pause,
+  Play,
   RefreshCw,
+  RotateCcw,
 } from 'lucide-react';
 import {
   BELT_PROFILES,
@@ -33,6 +36,13 @@ export function PulleyBeltCalculatorPanel({
   const [inputs, setInputs] = useState<PulleyBeltInputs>(() =>
     recommendPulleyPreset(activeShaftPowerKw, activeBlowerRpm)
   );
+  const [animPlaying, setAnimPlaying] = useState<boolean>(true);
+
+  const pulley1Ref = useRef<SVGGElement | null>(null);
+  const pulley2Ref = useRef<SVGGElement | null>(null);
+  const beltTicksRef = useRef<SVGPathElement | null>(null);
+  const tightDashRef = useRef<SVGLineElement | null>(null);
+  const slackDashRef = useRef<SVGLineElement | null>(null);
 
   const result = useMemo(() => computePulleyBeltDrive(inputs), [inputs]);
 
@@ -84,9 +94,19 @@ export function PulleyBeltCalculatorPanel({
     const bx2 = x2 - r2 * sinA;
     const by2 = cy + r2 * cosA;
 
-    // Arc paths for visual belt wrap
-    const largeArc1 = r1 <= r2 ? 0 : 1;
-    const largeArc2 = r2 >= r1 ? 1 : 0;
+    // Arc flags for exact CCW external wrap around both pulleys
+    const largeArc1 = r1 > r2 ? 1 : 0;
+    const largeArc2 = r2 > r1 ? 1 : 0;
+
+    // Closed CCW belt loop path: Tight T1 (right->left) -> arc d1 -> Slack T2 (left->right) -> arc d2
+    const beltLoopPath = [
+      `M ${tx2.toFixed(2)} ${ty2.toFixed(2)}`,
+      `L ${tx1.toFixed(2)} ${ty1.toFixed(2)}`,
+      `A ${r1.toFixed(2)} ${r1.toFixed(2)} 0 ${largeArc1} 0 ${bx1.toFixed(2)} ${by1.toFixed(2)}`,
+      `L ${bx2.toFixed(2)} ${by2.toFixed(2)}`,
+      `A ${r2.toFixed(2)} ${r2.toFixed(2)} 0 ${largeArc2} 0 ${tx2.toFixed(2)} ${ty2.toFixed(2)}`,
+      'Z',
+    ].join(' ');
 
     return {
       w,
@@ -106,8 +126,75 @@ export function PulleyBeltCalculatorPanel({
       by2,
       largeArc1,
       largeArc2,
+      beltLoopPath,
     };
   }, [inputs.d1Mm, inputs.d2Mm, result.actualCenterMm]);
+
+  // Smooth 60fps physics-synced SVG animation (zero React re-renders per frame)
+  const animStateRef = useRef({ angle1: 0, angle2: 0, dashOffset: 0 });
+  useEffect(() => {
+    if (!animPlaying) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+      lastTs = now;
+
+      // Visual angular speed scaled smoothly from motor RPM (keeps spokes clearly readable)
+      const visualOmega1Rad = Math.min(6.2, Math.max(0.8, (inputs.motorRpm / 1450) * 2.4));
+      const ratio = inputs.d1Mm / Math.max(1, inputs.d2Mm);
+      const visualOmega2Rad = visualOmega1Rad * ratio * 0.985; // includes ~1.5% V-belt creep
+
+      // Exact rim linear speed in SVG px/s so belt dashes lock to pulley teeth/spokes
+      const linearPxPerS = visualOmega1Rad * schematic.r1;
+
+      const s = animStateRef.current;
+      // Rotate CCW so top span T1 pulls tight toward driver motor (d1)
+      s.angle1 = (s.angle1 - (visualOmega1Rad * 180) / Math.PI * dt) % 360;
+      s.angle2 = (s.angle2 - (visualOmega2Rad * 180) / Math.PI * dt) % 360;
+      // Decrease dashoffset so dashes travel forward along the CCW closed belt loop
+      s.dashOffset = (s.dashOffset - linearPxPerS * dt) % 1000;
+
+      if (pulley1Ref.current) {
+        pulley1Ref.current.setAttribute(
+          'transform',
+          `rotate(${s.angle1.toFixed(2)} ${schematic.x1.toFixed(2)} ${schematic.cy.toFixed(2)})`
+        );
+      }
+      if (pulley2Ref.current) {
+        pulley2Ref.current.setAttribute(
+          'transform',
+          `rotate(${s.angle2.toFixed(2)} ${schematic.x2.toFixed(2)} ${schematic.cy.toFixed(2)})`
+        );
+      }
+      if (beltTicksRef.current) {
+        beltTicksRef.current.setAttribute('stroke-dashoffset', s.dashOffset.toFixed(2));
+      }
+      if (tightDashRef.current) {
+        tightDashRef.current.setAttribute('stroke-dashoffset', s.dashOffset.toFixed(2));
+      }
+      if (slackDashRef.current) {
+        // Slack side line already runs left->right (bx1 -> bx2), so decrease dashOffset moves forward
+        slackDashRef.current.setAttribute('stroke-dashoffset', s.dashOffset.toFixed(2));
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [
+    animPlaying,
+    inputs.motorRpm,
+    inputs.d1Mm,
+    inputs.d2Mm,
+    schematic.x1,
+    schematic.x2,
+    schematic.cy,
+    schematic.r1,
+  ]);
 
   const formulaCards = [
     {
@@ -143,7 +230,7 @@ export function PulleyBeltCalculatorPanel({
       title: 'Daya Desain & Jumlah Jalur Sabuk (z)',
       symbolic: 'P_d = K_s \\cdot P, \\qquad z = \\left\\lceil \\frac{P_d}{P_{\\text{belt}} \\cdot K_\\theta \\cdot K_L} \\right\\rceil',
       substituted: `P_d = ${result.designPowerKw.toFixed(2)}\\;\\text{kW}, \\quad P_r = ${result.ratedPowerPerBeltKw.toFixed(2)}\\;\\text{kW/jalur}, \\quad z = ${result.exactBelts.toFixed(2)} \\implies \\mathbf{${result.numBelts}\\;\\text{jalur}}`,
-      ref: 'ISO 5292:1995 · Gates Narrow V-Belt Manual',
+      ref: 'ISO 5292:1995 · DIN 7753 Narrow V-Belt',
     },
     {
       no: '06',
@@ -187,15 +274,24 @@ export function PulleyBeltCalculatorPanel({
             <button
               type="button"
               onClick={syncFromBlower}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-md transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-md transition-colors whitespace-nowrap cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Hitung Otomatis dari {activeBoreLabel} ({activeShaftPowerKw.toFixed(1)} kW)
             </button>
             <button
               type="button"
+              onClick={syncFromBlower}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+              title="Kembalikan seluruh parameter ke nilai default ideal tanpa peringatan"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
+              Reset Default
+            </button>
+            <button
+              type="button"
               onClick={onOpenCalculator}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-md transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-md transition-colors whitespace-nowrap cursor-pointer"
             >
               <Calculator className="w-3.5 h-3.5 text-slate-600" />
               Kalkulator Blower
@@ -205,13 +301,23 @@ export function PulleyBeltCalculatorPanel({
 
         {/* Warning / Safety Banner */}
         {result.warnings.length > 0 ? (
-          <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 flex items-start gap-2.5 text-xs text-amber-950">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              {result.warnings.map((w) => (
-                <div key={w}>{w}</div>
-              ))}
+          <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                {result.warnings.map((w) => (
+                  <div key={w}>{w}</div>
+                ))}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={syncFromBlower}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset ke Default Ideal
+            </button>
           </div>
         ) : (
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium text-emerald-900">
@@ -503,7 +609,7 @@ export function PulleyBeltCalculatorPanel({
                     Skala proporsional terhadap Ø{inputs.d1Mm} mm, Ø{inputs.d2Mm} mm, dan jarak sumbu aktual {result.actualCenterMm.toFixed(1)} mm
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono">
                   <span className="flex items-center gap-1.5 text-rose-700 font-semibold">
                     <span className="w-3 h-0.5 bg-rose-600 inline-block" />
                     Tight T₁
@@ -512,6 +618,27 @@ export function PulleyBeltCalculatorPanel({
                     <span className="w-3 h-0.5 bg-sky-600 inline-block" />
                     Slack T₂
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setAnimPlaying((p) => !p)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-sans font-semibold transition-colors cursor-pointer ${
+                      animPlaying
+                        ? 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800'
+                        : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                    }`}
+                  >
+                    {animPlaying ? (
+                      <>
+                        <Pause className="w-3 h-3" />
+                        Pause
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3 h-3" />
+                        Play
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -530,59 +657,226 @@ export function PulleyBeltCalculatorPanel({
                   strokeWidth="1"
                 />
 
-                {/* Tight Side Belt (T1 Top) */}
-                <line
-                  x1={schematic.tx1}
-                  y1={schematic.ty1}
-                  x2={schematic.tx2}
-                  y2={schematic.ty2}
-                  stroke="#e11d48"
-                  strokeWidth="4"
+                {/* Full Closed V-Belt Base Loop (hugs both pulleys) */}
+                <path
+                  d={schematic.beltLoopPath}
+                  fill="none"
+                  stroke="#1e293b"
+                  strokeWidth="7.5"
+                  strokeLinejoin="round"
+                />
+
+                {/* Moving Belt Rib Ticks (locked to rim linear speed) */}
+                <path
+                  ref={beltTicksRef}
+                  d={schematic.beltLoopPath}
+                  fill="none"
+                  stroke="#fbbf24"
+                  strokeWidth="2.5"
+                  strokeDasharray="5 13"
                   strokeLinecap="round"
                 />
 
-                {/* Slack Side Belt (T2 Bottom) */}
+                {/* Tight Side Belt Highlight (T1 Top, moves right -> left toward motor) */}
+                <line
+                  x1={schematic.tx2}
+                  y1={schematic.ty2}
+                  x2={schematic.tx1}
+                  y2={schematic.ty1}
+                  stroke="#e11d48"
+                  strokeWidth="4.2"
+                  strokeLinecap="round"
+                />
+                <line
+                  ref={tightDashRef}
+                  x1={schematic.tx2}
+                  y1={schematic.ty2}
+                  x2={schematic.tx1}
+                  y2={schematic.ty1}
+                  stroke="#ffe4e6"
+                  strokeWidth="1.8"
+                  strokeDasharray="6 14"
+                  strokeLinecap="round"
+                />
+
+                {/* Slack Side Belt Highlight (T2 Bottom, moves left -> right toward blower) */}
                 <line
                   x1={schematic.bx1}
                   y1={schematic.by1}
                   x2={schematic.bx2}
                   y2={schematic.by2}
                   stroke="#0284c7"
-                  strokeWidth="3.5"
+                  strokeWidth="3.8"
+                  strokeLinecap="round"
+                />
+                <line
+                  ref={slackDashRef}
+                  x1={schematic.bx1}
+                  y1={schematic.by1}
+                  x2={schematic.bx2}
+                  y2={schematic.by2}
+                  stroke="#e0f2fe"
+                  strokeWidth="1.6"
+                  strokeDasharray="6 14"
                   strokeLinecap="round"
                 />
 
-                {/* Driver Pulley d1 */}
-                <circle
-                  cx={schematic.x1}
-                  cy={schematic.cy}
-                  r={schematic.r1}
-                  fill="#e2e8f0"
-                  stroke="#0f172a"
-                  strokeWidth="2.5"
-                />
-                <circle
-                  cx={schematic.x1}
-                  cy={schematic.cy}
-                  r={Math.max(5, schematic.r1 * 0.25)}
-                  fill="#475569"
-                />
+                {/* Driver Pulley d1 (Animated Spokes & Taper-Lock Keyway Hub) */}
+                <g ref={pulley1Ref}>
+                  <circle
+                    cx={schematic.x1}
+                    cy={schematic.cy}
+                    r={schematic.r1}
+                    fill="#e2e8f0"
+                    stroke="#0f172a"
+                    strokeWidth="2.5"
+                  />
+                  <circle
+                    cx={schematic.x1}
+                    cy={schematic.cy}
+                    r={Math.max(8, schematic.r1 * 0.8)}
+                    fill="#f1f5f9"
+                    stroke="#64748b"
+                    strokeWidth="1.2"
+                  />
+                  {[0, 72, 144, 216, 288].map((deg) => {
+                    const rad = (deg * Math.PI) / 180;
+                    const innerR = Math.max(5, schematic.r1 * 0.28);
+                    const outerR = Math.max(7, schematic.r1 * 0.78);
+                    const holeR = Math.max(2.2, schematic.r1 * 0.13);
+                    const midR = (innerR + outerR) / 2;
+                    return (
+                      <g key={deg}>
+                        <line
+                          x1={schematic.x1 + Math.cos(rad) * innerR}
+                          y1={schematic.cy + Math.sin(rad) * innerR}
+                          x2={schematic.x1 + Math.cos(rad) * outerR}
+                          y2={schematic.cy + Math.sin(rad) * outerR}
+                          stroke="#334155"
+                          strokeWidth="2"
+                        />
+                        {schematic.r1 >= 26 && (
+                          <circle
+                            cx={schematic.x1 + Math.cos(rad + Math.PI / 5) * midR}
+                            cy={schematic.cy + Math.sin(rad + Math.PI / 5) * midR}
+                            r={holeR}
+                            fill="#cbd5e1"
+                            stroke="#64748b"
+                            strokeWidth="0.9"
+                          />
+                        )}
+                      </g>
+                    );
+                  })}
+                  {/* Taper-Lock Hub & Keyway Notch */}
+                  <circle
+                    cx={schematic.x1}
+                    cy={schematic.cy}
+                    r={Math.max(6, schematic.r1 * 0.28)}
+                    fill="#475569"
+                    stroke="#0f172a"
+                    strokeWidth="1.2"
+                  />
+                  <rect
+                    x={schematic.x1 - 2.2}
+                    y={schematic.cy - Math.max(5, schematic.r1 * 0.22)}
+                    width="4.4"
+                    height={Math.max(3, schematic.r1 * 0.12)}
+                    fill="#fbbf24"
+                  />
+                  {/* Rotation reference marker on rim */}
+                  <circle
+                    cx={schematic.x1 + schematic.r1 * 0.89}
+                    cy={schematic.cy}
+                    r="2.4"
+                    fill="#e11d48"
+                  />
+                </g>
 
-                {/* Driven Pulley d2 */}
-                <circle
-                  cx={schematic.x2}
-                  cy={schematic.cy}
-                  r={schematic.r2}
-                  fill="#e2e8f0"
-                  stroke="#0f172a"
-                  strokeWidth="2.5"
-                />
-                <circle
-                  cx={schematic.x2}
-                  cy={schematic.cy}
-                  r={Math.max(6, schematic.r2 * 0.25)}
-                  fill="#475569"
-                />
+                {/* Driven Pulley d2 (Animated Spokes & Taper-Lock Keyway Hub) */}
+                <g ref={pulley2Ref}>
+                  <circle
+                    cx={schematic.x2}
+                    cy={schematic.cy}
+                    r={schematic.r2}
+                    fill="#e2e8f0"
+                    stroke="#0f172a"
+                    strokeWidth="2.5"
+                  />
+                  <circle
+                    cx={schematic.x2}
+                    cy={schematic.cy}
+                    r={Math.max(9, schematic.r2 * 0.82)}
+                    fill="#f1f5f9"
+                    stroke="#64748b"
+                    strokeWidth="1.2"
+                  />
+                  {[0, 60, 120, 180, 240, 300].map((deg) => {
+                    const rad = (deg * Math.PI) / 180;
+                    const innerR = Math.max(6, schematic.r2 * 0.27);
+                    const outerR = Math.max(8, schematic.r2 * 0.80);
+                    const holeR = Math.max(2.4, schematic.r2 * 0.13);
+                    const midR = (innerR + outerR) / 2;
+                    return (
+                      <g key={deg}>
+                        <line
+                          x1={schematic.x2 + Math.cos(rad) * innerR}
+                          y1={schematic.cy + Math.sin(rad) * innerR}
+                          x2={schematic.x2 + Math.cos(rad) * outerR}
+                          y2={schematic.cy + Math.sin(rad) * outerR}
+                          stroke="#334155"
+                          strokeWidth="2"
+                        />
+                        {schematic.r2 >= 26 && (
+                          <circle
+                            cx={schematic.x2 + Math.cos(rad + Math.PI / 6) * midR}
+                            cy={schematic.cy + Math.sin(rad + Math.PI / 6) * midR}
+                            r={holeR}
+                            fill="#cbd5e1"
+                            stroke="#64748b"
+                            strokeWidth="0.9"
+                          />
+                        )}
+                      </g>
+                    );
+                  })}
+                  {/* Taper-Lock Hub & Keyway Notch */}
+                  <circle
+                    cx={schematic.x2}
+                    cy={schematic.cy}
+                    r={Math.max(6.5, schematic.r2 * 0.27)}
+                    fill="#475569"
+                    stroke="#0f172a"
+                    strokeWidth="1.2"
+                  />
+                  <rect
+                    x={schematic.x2 - 2.4}
+                    y={schematic.cy - Math.max(5.5, schematic.r2 * 0.22)}
+                    width="4.8"
+                    height={Math.max(3.2, schematic.r2 * 0.12)}
+                    fill="#fbbf24"
+                  />
+                  {/* Rotation reference marker on rim */}
+                  <circle
+                    cx={schematic.x2 + schematic.r2 * 0.90}
+                    cy={schematic.cy}
+                    r="2.6"
+                    fill="#0284c7"
+                  />
+                </g>
+
+                {/* Live Direction Arrows & Speed Caption */}
+                <text
+                  x={(schematic.x1 + schematic.x2) / 2}
+                  y={schematic.cy + 4}
+                  textAnchor="middle"
+                  fill="#64748b"
+                  fontFamily="monospace"
+                  fontSize="9.5"
+                  fontWeight="600"
+                >
+                  {animPlaying ? `◀ T₁  ·  v = ${result.beltSpeedMs.toFixed(1)} m/s  ·  T₂ ▶` : 'ANIMASI DIJEDA'}
+                </text>
 
                 {/* Center Distance Dimension Line */}
                 <line
@@ -626,12 +920,28 @@ export function PulleyBeltCalculatorPanel({
                   x={(schematic.tx1 + schematic.tx2) / 2}
                   y={(schematic.ty1 + schematic.ty2) / 2 - 9}
                   textAnchor="middle"
-                  fill="#be123c"
+                  fill={
+                    result.t1Status === 'melebihi'
+                      ? '#b91c1c'
+                      : result.t1Status === 'tinggi'
+                      ? '#b45309'
+                      : result.t1Status === 'rendah'
+                      ? '#0369a1'
+                      : '#be123c'
+                  }
                   fontFamily="monospace"
-                  fontSize="10.5"
+                  fontSize="10"
                   fontWeight="700"
                 >
-                  T₁ = {result.totalTightSideN.toFixed(0)} N ({result.tightSidePerBeltN.toFixed(0)} N/bh)
+                  T₁ = {result.totalTightSideN.toFixed(0)} N ({result.tightSidePerBeltN.toFixed(0)} / maks {result.profileSpec.t1LimitMaxN} N/bh ·{' '}
+                  {result.t1Status === 'melebihi'
+                    ? 'OVER LIMIT'
+                    : result.t1Status === 'tinggi'
+                    ? 'TINGGI'
+                    : result.t1Status === 'rendah'
+                    ? 'RENDAH'
+                    : 'NORMAL'}
+                  )
                 </text>
                 <text
                   x={(schematic.bx1 + schematic.bx2) / 2}
@@ -669,6 +979,113 @@ export function PulleyBeltCalculatorPanel({
                   d₂ Ø{inputs.d2Mm} ({Math.round(result.drivenRpmEff)} RPM)
                 </text>
               </svg>
+            </div>
+
+            {/* Limitasi Tegangan T1 (ISO 5292 / DIN 7753) */}
+            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                    Limitasi Tegangan T₁ per Sabuk — Profil {inputs.profile} (ISO 5292 / DIN 7753)
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Rentang normal ideal: <strong className="font-mono text-slate-800">{result.profileSpec.t1MinN}–{result.profileSpec.t1IdealMaxN} N/bh</strong> · Batas maksimum izin: <strong className="font-mono text-slate-800">{result.profileSpec.t1LimitMaxN} N/bh</strong>
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded text-[11px] font-mono font-bold border ${
+                    result.t1Status === 'melebihi'
+                      ? 'bg-rose-50 border-rose-300 text-rose-800'
+                      : result.t1Status === 'tinggi'
+                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                      : result.t1Status === 'rendah'
+                      ? 'bg-sky-50 border-sky-300 text-sky-800'
+                      : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  }`}
+                >
+                  {result.tightSidePerBeltN.toFixed(0)} N/bh ({result.t1UtilizationPct.toFixed(0)}% dari Maks) ·{' '}
+                  {result.t1Status === 'melebihi'
+                    ? 'OVER LIMIT'
+                    : result.t1Status === 'tinggi'
+                    ? 'ZONA TINGGI'
+                    : result.t1Status === 'rendah'
+                    ? 'TERLALU RENDAH'
+                    : 'NORMAL / AMAN'}
+                </span>
+              </div>
+
+              {/* Multi-Zone Bar */}
+              <div className="space-y-1">
+                <div className="relative h-3.5 rounded-full overflow-hidden flex border border-slate-200 bg-slate-100">
+                  <div
+                    className="h-full bg-sky-200"
+                    style={{ width: `${(result.profileSpec.t1MinN / (result.profileSpec.t1LimitMaxN * 1.15)) * 100}%` }}
+                    title="Zona Rendah (Risiko Slip)"
+                  />
+                  <div
+                    className="h-full bg-emerald-400"
+                    style={{
+                      width: `${((result.profileSpec.t1IdealMaxN - result.profileSpec.t1MinN) / (result.profileSpec.t1LimitMaxN * 1.15)) * 100}%`,
+                    }}
+                    title="Zona Normal Ideal"
+                  />
+                  <div
+                    className="h-full bg-amber-400"
+                    style={{
+                      width: `${((result.profileSpec.t1LimitMaxN - result.profileSpec.t1IdealMaxN) / (result.profileSpec.t1LimitMaxN * 1.15)) * 100}%`,
+                    }}
+                    title="Zona Tinggi (Waspada)"
+                  />
+                  <div
+                    className="h-full bg-rose-500 flex-1"
+                    title="Over Limit (Melebihi Batas)"
+                  />
+                  <div
+                    className="absolute top-0 bottom-0 w-1 bg-slate-900 shadow-sm"
+                    style={{
+                      left: `calc(${Math.min(
+                        99,
+                        Math.max(1, (result.tightSidePerBeltN / (result.profileSpec.t1LimitMaxN * 1.15)) * 100)
+                      )}% - 2px)`,
+                    }}
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                  <span>0 N</span>
+                  <span>Min {result.profileSpec.t1MinN} N</span>
+                  <span>Ideal ≤ {result.profileSpec.t1IdealMaxN} N</span>
+                  <span>Maks {result.profileSpec.t1LimitMaxN} N</span>
+                  <span>&gt;{result.profileSpec.t1LimitMaxN} N</span>
+                </div>
+              </div>
+
+              {/* Compact Standard Limits Table */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono pt-1">
+                {(['SPZ', 'SPA', 'SPB', 'SPC'] as BeltProfileId[]).map((pid) => {
+                  const sp = BELT_PROFILES[pid];
+                  const active = pid === inputs.profile;
+                  return (
+                    <div
+                      key={pid}
+                      className={`rounded-md border px-2.5 py-2 ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white'
+                          : 'bg-slate-50 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold">
+                        <span>{pid}</span>
+                        <span className={active ? 'text-amber-400' : 'text-slate-500'}>
+                          Maks {sp.t1LimitMaxN} N
+                        </span>
+                      </div>
+                      <div className={`text-[10px] mt-0.5 ${active ? 'text-slate-300' : 'text-slate-500'}`}>
+                        Normal {sp.t1MinN}–{sp.t1IdealMaxN} N/bh
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Tension Gauge & Rail Adjustment Strip */}

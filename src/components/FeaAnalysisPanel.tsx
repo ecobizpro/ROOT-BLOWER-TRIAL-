@@ -229,7 +229,7 @@ export function FeaAnalysisPanel({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <p className="text-xs font-semibold text-indigo-700 tracking-wide mb-1">
-              ANSYS Mechanical FEA · Tegangan Von Mises, Defleksi Poros & Analisis Modal
+              Structural FEA · Tegangan Von Mises, Defleksi Poros & Analisis Modal
             </p>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
               <Activity className="w-6 h-6 text-indigo-600 shrink-0" />
@@ -651,7 +651,7 @@ export function FeaAnalysisPanel({
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
             <h2 className="text-sm font-bold text-slate-900">
-              Matriks Evaluasi ANSYS Mechanical FEA (3-Lobe vs Bi-Lobe)
+              Matriks Evaluasi Structural FEA (3-Lobe vs Bi-Lobe)
             </h2>
             <span className="text-[11px] font-mono text-slate-500">
               Bore {activeSpec.dnLabel} · Poros Ø{active.shaftDiamMm} mm · Material 42CrMo4 / GGG-50 (Sᵧ 310 MPa)

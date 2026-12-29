@@ -135,9 +135,9 @@ export function createFigure8BorePoints(
 }
 
 /**
- * Standard ANSYS scientific jet/rainbow colormap (0.0 = cool blue, 1.0 = peak red).
+ * Standard scientific jet/rainbow colormap (0.0 = cool blue, 1.0 = peak red).
  */
-export function sampleAnsysColormap(t: number, target = new THREE.Color()): THREE.Color {
+export function sampleJetColormap(t: number, target = new THREE.Color()): THREE.Color {
   const v = Math.max(0, Math.min(1, t));
   let r = 0;
   let g = 0;

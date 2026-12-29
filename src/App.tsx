@@ -1,31 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
-  BookMarked,
-  BookOpen,
-  Box,
-  Calculator,
   Camera,
   CheckCircle2,
-  CircleDot,
-  Cog,
   Eye,
-  FileDown,
-  FileSpreadsheet,
-  Flame,
-  Gauge,
   Grid3x3,
   Layers,
+  LayoutGrid,
   Loader2,
   PanelLeft,
   Pause,
   Play,
   Scissors,
   SlidersHorizontal,
-  Volume2,
   Wind,
-  Wrench,
-  Zap,
 } from 'lucide-react';
 import {
   BlowerViewport3D,
@@ -35,12 +22,13 @@ import {
 import { BorePerformancePanel } from './components/BorePerformancePanel';
 import { CadDrawingSheet } from './components/CadDrawingSheet';
 import { CadFeatureTree } from './components/CadFeatureTree';
-import { CfdFluentPanel } from './components/CfdFluentPanel';
+import { CfdAnalysisPanel } from './components/CfdAnalysisPanel';
 import { ElectricMotorCalculatorPanel } from './components/ElectricMotorCalculatorPanel';
 import { ExplodedDiagramPanel } from './components/ExplodedDiagramPanel';
 import { FeaAnalysisPanel } from './components/FeaAnalysisPanel';
 import { ManualGuidePanel } from './components/ManualGuidePanel';
 import { MathCalculatorPanel } from './components/MathCalculatorPanel';
+import { ModuleQuickJump } from './components/ModuleQuickJump';
 import { MultibodyDynamicsPanel } from './components/MultibodyDynamicsPanel';
 import { NoiseAnalysisPanel } from './components/NoiseAnalysisPanel';
 import { PartDetailStudioPanel } from './components/PartDetailStudioPanel';
@@ -49,6 +37,12 @@ import { ReportExportPanel } from './components/ReportExportPanel';
 import { RightInspectorPanel } from './components/RightInspectorPanel';
 import { SpecsFormulaPanel } from './components/SpecsFormulaPanel';
 import { ThermodynamicPanel } from './components/ThermodynamicPanel';
+import {
+  getGroupForTab,
+  INITIAL_LAST_TAB_BY_GROUP,
+  NAV_GROUPS,
+  type NavGroupId,
+} from './data/navigationConfig';
 import { BORE_CLASS_CATALOG } from './data/boreCatalog';
 import { computeCfdFea } from './data/cfdFeaPhysics';
 import { computeMultibodyDynamics } from './data/multibodyPhysics';
@@ -69,6 +63,10 @@ export default function App() {
   const viewportRef = useRef<BlowerViewportHandle | null>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('viewport');
+  const [lastTabByGroup, setLastTabByGroup] = useState<Record<NavGroupId, ActiveTab>>(
+    INITIAL_LAST_TAB_BY_GROUP
+  );
+  const [moduleMenuOpen, setModuleMenuOpen] = useState<boolean>(false);
   const [mode, setMode] = useState<EngineeringMode>('cfd');
   const [compareMode, setCompareMode] = useState<boolean>(false);
   const [displayStyle, setDisplayStyle] = useState<DisplayStyle>('shadedEdges');
@@ -84,6 +82,22 @@ export default function App() {
   const [cfdNotice, setCfdNotice] = useState<string | null>(null);
   const cfdTimerRef = useRef<number | null>(null);
   const cfdNoticeTimerRef = useRef<number | null>(null);
+
+  const activeGroup = useMemo(() => getGroupForTab(activeTab), [activeTab]);
+
+  const navigateToTab = (tab: ActiveTab) => {
+    const group = getGroupForTab(tab);
+    setMobileDrawer('none');
+    setActiveTab(tab);
+    setLastTabByGroup((prev) =>
+      prev[group.id] === tab ? prev : { ...prev, [group.id]: tab }
+    );
+  };
+
+  const handleSelectGroup = (groupId: NavGroupId) => {
+    const target = lastTabByGroup[groupId];
+    navigateToTab(target);
+  };
 
   const [params, setParams] = useState<BlowerParams>({
     lobeType: 'bilobes',
@@ -212,7 +226,7 @@ export default function App() {
         a.download = filename;
         a.click();
       };
-      wm.src = '/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp';
+      wm.src = `${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`;
     };
     baseImg.src = dataUrl;
   };
@@ -233,7 +247,7 @@ export default function App() {
     }
 
     const fromOtherTab = activeTab !== 'viewport';
-    setActiveTab('viewport');
+    navigateToTab('viewport');
     setMode('cfd');
     setStreamlinesVisible(true);
     setCfdMeshVisible(true);
@@ -267,30 +281,7 @@ export default function App() {
     };
   }, []);
 
-  const navItems: {
-    id: ActiveTab;
-    label: string;
-    mobileLabel: string;
-    icon: typeof Box;
-  }[] = [
-    { id: 'viewport', label: 'CAD Assembly', mobileLabel: '3D CAD', icon: Box },
-    { id: 'catalog', label: 'Katalog DN40–300', mobileLabel: 'DN40-300', icon: Gauge },
-    { id: 'exploded', label: 'Exploded 1–22', mobileLabel: 'Exploded', icon: Layers },
-    { id: 'parts', label: 'Detail Parts 3D/2D', mobileLabel: 'Parts', icon: Wrench },
-    { id: 'cfd', label: 'CFD Fluent', mobileLabel: 'CFD', icon: Wind },
-    { id: 'fea', label: 'FEA', mobileLabel: 'FEA', icon: Activity },
-    { id: 'mbd', label: 'Multibody', mobileLabel: 'MBD', icon: Cog },
-    { id: 'pulley', label: 'Pulley & V-Belt', mobileLabel: 'V-Belt', icon: CircleDot },
-    { id: 'motor', label: 'Electric Motor', mobileLabel: 'Motor', icon: Zap },
-    { id: 'noise', label: 'Analisis Kebisingan', mobileLabel: 'Noise', icon: Volume2 },
-    { id: 'thermo', label: 'Termodinamika', mobileLabel: 'Termo', icon: Flame },
-    { id: 'calculator', label: 'Kalkulator', mobileLabel: 'Rumus', icon: Calculator },
-    { id: 'drawing', label: 'Gambar Teknik 2D', mobileLabel: '2D CAD', icon: FileSpreadsheet },
-    { id: 'manual', label: 'Manual A–Z', mobileLabel: 'Manual', icon: BookMarked },
-    { id: 'report', label: 'Report & Export', mobileLabel: 'PDF/HTML', icon: FileDown },
-  ];
-
-  // Vertical ANSYS Colorbar Legend Specs
+  // Vertical CAE Colorbar Legend Specs
   const contourLegend = useMemo(() => {
     if (mode === 'cfd') {
       return {
@@ -350,47 +341,66 @@ export default function App() {
 
   return (
     <div className="flex flex-col w-full h-[100dvh] bg-[#F8FAFC] text-[#0F172A] overflow-hidden">
-      {/* Zone 1-2-3 Top Navigation Header (SolidWorks Daylight Style) */}
+      {/* Zone 1-2-3 Top Navigation Header (Clean 5-Group Main Tabs) */}
       <header className="flex items-center justify-between gap-3 md:gap-8 px-3 sm:px-5 h-12 border-b border-slate-200 bg-white shrink-0 z-30">
         {/* Zone 1: Brand Title */}
         <button
           type="button"
-          onClick={() => setActiveTab('viewport')}
+          onClick={() => navigateToTab('viewport')}
           className="text-sm sm:text-[15px] font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          RootsBlower CAD & Fluent
+          RootsBlower CAD &amp; CAE
         </button>
 
-        {/* Zone 2: Single-line Nav Links with Amber Underline (Desktop / Tablet Landscape) */}
-        <nav className="hidden md:flex items-center gap-5 lg:gap-6 h-full overflow-x-auto no-scrollbar">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`h-full flex items-center text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                activeTab === item.id
-                  ? 'text-slate-900 border-amber-500 font-semibold'
-                  : 'text-slate-600 border-transparent hover:text-slate-900'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        {/* Zone 2: 5 Main Group Tabs (Desktop / Tablet Landscape) */}
+        <nav
+          aria-label="Navigasi Kategori Utama"
+          className="hidden md:flex items-center gap-6 lg:gap-7 h-full shrink-0"
+        >
+          {NAV_GROUPS.map((group) => {
+            const isActive = activeGroup.id === group.id;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                onClick={() => handleSelectGroup(group.id)}
+                className={`h-full flex items-center text-[13px] transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                  isActive
+                    ? 'text-slate-900 border-amber-500 font-semibold'
+                    : 'text-slate-600 border-transparent hover:text-slate-900 font-medium'
+                }`}
+              >
+                {group.label}
+              </button>
+            );
+          })}
         </nav>
 
-        {/* Zone 3: Primary Action */}
-        <div className="shrink-0">
+        {/* Zone 3: Quick Module Map Trigger + Primary Action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setModuleMenuOpen(true)}
+            title="Peta Semua Modul"
+            aria-label="Buka semua modul"
+            className="inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[36px] px-2.5 text-xs font-medium bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <LayoutGrid className="w-4 h-4 text-slate-700" />
+            <span className="hidden xl:inline">Modul</span>
+          </button>
+
           <button
             type="button"
             disabled={cfdSolving}
             onClick={handleRunCfdSolve}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 text-xs font-semibold bg-[#0F172A] hover:bg-slate-800 disabled:bg-amber-600 text-white rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 sm:px-4 text-xs font-semibold bg-[#0F172A] hover:bg-slate-800 disabled:bg-amber-600 text-white rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {cfdSolving ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Solving<span className="hidden sm:inline"> CFD...</span></span>
+                <span>
+                  Solving<span className="hidden sm:inline"> CFD...</span>
+                </span>
               </>
             ) : (
               <>
@@ -401,25 +411,69 @@ export default function App() {
         </div>
       </header>
 
-      {/* Secondary SolidWorks / ANSYS Engineering Ribbon (visible on 3D CAD Assembly) */}
+      {/* Contextual Sub-Tab Bar (Only 2–5 relevant sub-tabs per active group) */}
+      <nav
+        aria-label={`Sub-tab ${activeGroup.label}`}
+        className="bg-[#F8FAFC] border-b border-slate-200 px-2.5 sm:px-5 h-11 flex items-center justify-between gap-3 shrink-0 z-20"
+      >
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 min-w-0">
+          {activeGroup.tabs.map((tab) => {
+            const TabIcon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => navigateToTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 min-h-[34px] md:min-h-[32px] px-3 text-xs rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-white border-slate-300 text-slate-900 font-semibold shadow-2xs'
+                    : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 font-medium'
+                }`}
+              >
+                <TabIcon
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    isActive ? 'text-amber-600' : 'text-slate-500'
+                  }`}
+                />
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Quiet unboxed active operating point metadata (Desktop XL) */}
+        <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono text-slate-500 whitespace-nowrap shrink-0">
+          <span className="font-semibold text-slate-800">DN{selectedBoreMm}</span>
+          <span aria-hidden="true">·</span>
+          <span>{params.lobeType === '3lobes' ? '3-Lobe' : 'Bi-Lobe'}</span>
+          <span aria-hidden="true">·</span>
+          <span>{calcInputs.rpm.toFixed(0)} RPM</span>
+          <span aria-hidden="true">·</span>
+          <span>ΔP {calcInputs.pressureKpa.toFixed(0)} kPa</span>
+        </div>
+      </nav>
+
+      {/* 3D CAD Viewport Toolbar Ribbon (only on CAD 3D sub-tab) */}
       {activeTab === 'viewport' && (
-        <div className="bg-[#F8FAFC] border-b border-slate-200 px-2.5 sm:px-4 py-1.5 flex flex-nowrap md:flex-wrap items-center md:justify-between gap-2 sm:gap-3 overflow-x-auto no-scrollbar shrink-0 z-20">
-          <div className="flex flex-nowrap md:flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="bg-white border-b border-slate-200 px-2.5 sm:px-4 py-1.5 flex flex-nowrap md:flex-wrap items-center md:justify-between gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar shrink-0 z-10">
+          <div className="flex flex-nowrap md:flex-wrap items-center gap-2 shrink-0">
             {/* Mobile/Tablet Drawer Triggers */}
             <button
               type="button"
               onClick={() => setMobileDrawer('tree')}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-md whitespace-nowrap shrink-0"
+              className="lg:hidden inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-md whitespace-nowrap shrink-0"
             >
-              <PanelLeft className="w-3.5 h-3.5 text-amber-600" />
+              <PanelLeft className="w-3.5 h-3.5 text-amber-400" />
               Komponen
             </button>
             <button
               type="button"
               onClick={() => setMobileDrawer('inspector')}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-md whitespace-nowrap shrink-0"
+              className="lg:hidden inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-md whitespace-nowrap shrink-0"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-amber-600" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
               Parameter
             </button>
 
@@ -540,8 +594,8 @@ export default function App() {
               aria-label="Contour Analysis Mode"
               className="bg-white border border-slate-200 rounded-md px-2.5 py-1 text-xs font-medium text-slate-800 focus:outline-none cursor-pointer"
             >
-              <option value="cad">Contour: SolidWorks CAD</option>
-              <option value="cfd">Contour: Fluent CFD [kPa]</option>
+              <option value="cad">Contour: 3D CAD</option>
+              <option value="cfd">Contour: CFD Flow [kPa]</option>
               <option value="fea">Contour: Mechanical FEA [MPa]</option>
               <option value="vibration">Contour: Modal Vibration [mm]</option>
               <option value="acoustic">Contour: Akustik [dBA]</option>
@@ -607,24 +661,6 @@ export default function App() {
               <Camera className="w-3.5 h-3.5" />
               Snapshot
             </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('specs')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md whitespace-nowrap shrink-0"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              BOM & Metode
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('drawing')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-amber-50 border border-amber-400 hover:bg-amber-100 text-amber-800 rounded-md whitespace-nowrap shrink-0"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              Sheet 2D (ID)
-            </button>
           </div>
         </div>
       )}
@@ -633,7 +669,7 @@ export default function App() {
       <main className="relative flex-1 min-h-0 flex overflow-hidden">
         {activeTab === 'viewport' && (
           <div className="flex flex-1 min-h-0 w-full overflow-hidden">
-            {/* Left SolidWorks FeatureManager Tree (Desktop) */}
+            {/* Left CAD Feature Tree (Desktop) */}
             <div className="hidden lg:flex h-full shrink-0">
               <CadFeatureTree
                 lobeType={params.lobeType}
@@ -700,11 +736,11 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         setCfdNotice(null);
-                        setActiveTab('cfd');
+                        navigateToTab('cfd');
                       }}
                       className="mt-1 text-amber-400 hover:text-amber-300 font-semibold underline cursor-pointer"
                     >
-                      Buka Analisis CFD Fluent
+                      Buka Analisis CFD
                     </button>
                   </div>
                   <button
@@ -718,7 +754,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* Top-Right Vertical ANSYS Colorbar Legend */}
+              {/* Top-Right Vertical CAE Colorbar Legend */}
               {contourLegend && (
                 <div className="absolute top-12 sm:top-14 right-2 sm:right-4 z-10 bg-white/95 border border-slate-200 rounded-lg shadow-sm p-2 sm:p-3 w-24 sm:w-28 pointer-events-none">
                   <div className="text-[10px] sm:text-[11px] font-semibold text-slate-800 leading-tight">
@@ -775,13 +811,13 @@ export default function App() {
 
               {/* Bottom-Right Watermark Logo (MST Pasti Nempel) */}
               <img
-                src="/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp"
+                src={`${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`}
                 alt="MST Pasti Nempel"
                 className="pointer-events-none select-none absolute bottom-2 sm:bottom-3 right-2 sm:right-4 z-10 w-24 sm:w-40 h-auto opacity-45"
               />
             </div>
 
-            {/* Right SolidWorks/ANSYS Parametric & Boundary Inspector (Desktop) */}
+            {/* Right CAD/CAE Parametric & Boundary Inspector (Desktop) */}
             <div className="hidden lg:flex h-full shrink-0">
               <RightInspectorPanel
                 params={params}
@@ -790,9 +826,9 @@ export default function App() {
                 selectedBoreMm={selectedBoreMm}
                 onChangeParams={updateParams}
                 onChangeMode={setMode}
-                onOpenCfd={() => setActiveTab('cfd')}
-                onOpenFea={() => setActiveTab('fea')}
-                onOpenNoisePanel={() => setActiveTab('noise')}
+                onOpenCfd={() => navigateToTab('cfd')}
+                onOpenFea={() => navigateToTab('fea')}
+                onOpenNoisePanel={() => navigateToTab('noise')}
               />
             </div>
 
@@ -835,16 +871,13 @@ export default function App() {
                       onChangeParams={updateParams}
                       onChangeMode={setMode}
                       onOpenCfd={() => {
-                        setMobileDrawer('none');
-                        setActiveTab('cfd');
+                        navigateToTab('cfd');
                       }}
                       onOpenFea={() => {
-                        setMobileDrawer('none');
-                        setActiveTab('fea');
+                        navigateToTab('fea');
                       }}
                       onOpenNoisePanel={() => {
-                        setMobileDrawer('none');
-                        setActiveTab('noise');
+                        navigateToTab('noise');
                       }}
                       mobileDrawer
                       onCloseMobile={() => setMobileDrawer('none')}
@@ -869,7 +902,7 @@ export default function App() {
                 pressureKpa: Math.min(80, Math.max(10, pressureKpa)),
               });
               setCompareMode(false);
-              setActiveTab('viewport');
+              navigateToTab('viewport');
             }}
           />
         )}
@@ -881,11 +914,11 @@ export default function App() {
             onOpen3DExploded={() => {
               updateParams({ exploded: 0.85, cutaway: true });
               setMode('cad');
-              setActiveTab('viewport');
+              navigateToTab('viewport');
             }}
             onOpenPartDetail={(partNo) => {
               setSelectedPartDetailNo(partNo);
-              setActiveTab('parts');
+              navigateToTab('parts');
             }}
           />
         )}
@@ -902,7 +935,7 @@ export default function App() {
         )}
 
         {activeTab === 'cfd' && (
-          <CfdFluentPanel
+          <CfdAnalysisPanel
             lobeType={params.lobeType}
             selectedBoreMm={selectedBoreMm}
             inputs={calcInputs}
@@ -911,12 +944,12 @@ export default function App() {
             onSelectBoreMm={setSelectedBoreMm}
             onUpdateField={updateCalcField}
             onResetPreset={resetCalcPreset}
-            onOpenCalculator={() => setActiveTab('calculator')}
+            onOpenCalculator={() => navigateToTab('calculator')}
             onOpen3DCfd={() => {
               setMode('cfd');
               setStreamlinesVisible(true);
               setCompareMode(true);
-              setActiveTab('viewport');
+              navigateToTab('viewport');
             }}
           />
         )}
@@ -933,11 +966,11 @@ export default function App() {
             onChangeVibrationMode={(vibrationMode) => updateParams({ vibrationMode })}
             onUpdateField={updateCalcField}
             onResetPreset={resetCalcPreset}
-            onOpenCalculator={() => setActiveTab('calculator')}
+            onOpenCalculator={() => navigateToTab('calculator')}
             onOpen3DFea={() => {
               setMode('fea');
               setCompareMode(true);
-              setActiveTab('viewport');
+              navigateToTab('viewport');
             }}
           />
         )}
@@ -952,8 +985,8 @@ export default function App() {
             onSelectBoreMm={setSelectedBoreMm}
             onUpdateField={updateCalcField}
             onResetPreset={resetCalcPreset}
-            onOpenCalculator={() => setActiveTab('calculator')}
-            onOpenFea={() => setActiveTab('fea')}
+            onOpenCalculator={() => navigateToTab('calculator')}
+            onOpenFea={() => navigateToTab('fea')}
           />
         )}
 
@@ -962,7 +995,7 @@ export default function App() {
             activeBoreLabel={`DN${selectedBoreMm}`}
             activeShaftPowerKw={cfdFea.fea.pShaftKw}
             activeBlowerRpm={calcInputs.rpm}
-            onOpenCalculator={() => setActiveTab('calculator')}
+            onOpenCalculator={() => navigateToTab('calculator')}
           />
         )}
 
@@ -970,7 +1003,7 @@ export default function App() {
           <ElectricMotorCalculatorPanel
             activeBoreLabel={`DN${selectedBoreMm}`}
             activeShaftPowerKw={cfdFea.fea.pShaftKw}
-            onOpenCalculator={() => setActiveTab('calculator')}
+            onOpenCalculator={() => navigateToTab('calculator')}
           />
         )}
 
@@ -981,7 +1014,7 @@ export default function App() {
             onOpen3DAcoustic={() => {
               setMode('acoustic');
               setCompareMode(true);
-              setActiveTab('viewport');
+              navigateToTab('viewport');
             }}
           />
         )}
@@ -996,7 +1029,7 @@ export default function App() {
             onSelectBoreMm={setSelectedBoreMm}
             onUpdateField={updateCalcField}
             onResetPreset={resetCalcPreset}
-            onOpenCalculator={() => setActiveTab('calculator')}
+            onOpenCalculator={() => navigateToTab('calculator')}
           />
         )}
 
@@ -1012,10 +1045,10 @@ export default function App() {
             onSelectBoreMm={setSelectedBoreMm}
             onUpdateField={updateCalcField}
             onResetPreset={resetCalcPreset}
-            onOpenThermo={() => setActiveTab('thermo')}
-            onOpenCfd={() => setActiveTab('cfd')}
-            onOpenFea={() => setActiveTab('fea')}
-            onOpenMbd={() => setActiveTab('mbd')}
+            onOpenThermo={() => navigateToTab('thermo')}
+            onOpenCfd={() => navigateToTab('cfd')}
+            onOpenFea={() => navigateToTab('fea')}
+            onOpenMbd={() => navigateToTab('mbd')}
           />
         )}
 
@@ -1027,7 +1060,7 @@ export default function App() {
         )}
 
         {activeTab === 'manual' && (
-          <ManualGuidePanel onNavigateTab={(tab) => setActiveTab(tab)} />
+          <ManualGuidePanel onNavigateTab={(tab) => navigateToTab(tab)} />
         )}
 
         {activeTab === 'report' && (
@@ -1038,49 +1071,58 @@ export default function App() {
             thermo={thermo}
             cfdFea={cfdFea}
             mbd={mbd}
-            onNavigateTab={(tab) => setActiveTab(tab)}
+            onNavigateTab={(tab) => navigateToTab(tab)}
           />
         )}
 
         {activeTab === 'specs' && (
           <SpecsFormulaPanel
-            onOpenCalculator={() => setActiveTab('calculator')}
+            onOpenCalculator={() => navigateToTab('calculator')}
           />
         )}
       </main>
 
-      {/* Mobile Bottom Tab Bar (Thumb-Zone Scrollable Navigation) */}
+      {/* Mobile Fixed 5-Column Bottom Navigation (No Horizontal Scrolling, Thumb-Zone Ergonomic) */}
       <nav
         aria-label="Navigasi Utama Mobile"
-        className="md:hidden shrink-0 bg-white border-t border-slate-200 z-30 pb-safe overflow-x-auto no-scrollbar"
+        className="md:hidden shrink-0 bg-white border-t border-slate-200 z-30 pb-safe"
       >
-        <div className="flex h-14 min-w-full">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
+        <div className="grid grid-cols-5 h-14">
+          {NAV_GROUPS.map((group) => {
+            const Icon = group.icon;
+            const active = activeGroup.id === group.id;
             return (
               <button
-                key={item.id}
+                key={group.id}
                 type="button"
-                onClick={() => {
-                  setMobileDrawer('none');
-                  setActiveTab(item.id);
-                }}
-                className={`flex-1 min-w-[62px] flex flex-col items-center justify-center gap-0.5 border-t-2 transition-colors px-1 ${
+                onClick={() => handleSelectGroup(group.id)}
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 border-t-2 transition-colors px-1 cursor-pointer ${
                   active
-                    ? 'border-amber-500 text-slate-900 font-semibold'
+                    ? 'border-amber-500 text-slate-900 font-semibold bg-amber-50/40'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${active ? 'text-amber-600' : 'text-slate-500'}`} />
-                <span className="text-[10px] leading-tight whitespace-nowrap">
-                  {item.mobileLabel}
+                <Icon
+                  className={`w-[19px] h-[19px] ${
+                    active ? 'text-amber-600' : 'text-slate-500'
+                  }`}
+                />
+                <span className="text-[10.5px] leading-tight whitespace-nowrap truncate max-w-full">
+                  {group.mobileLabel}
                 </span>
               </button>
             );
           })}
         </div>
       </nav>
+
+      {/* All-Modules Quick-Jump Dialog / Mobile Bottom Sheet */}
+      <ModuleQuickJump
+        open={moduleMenuOpen}
+        activeTab={activeTab}
+        onSelectTab={navigateToTab}
+        onClose={() => setModuleMenuOpen(false)}
+      />
     </div>
   );
 }

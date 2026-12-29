@@ -102,14 +102,14 @@ export function ComparisonPanel({
   }[] = [
     {
       metric: 'Profil Rotor & Jumlah Pulsa',
-      domain: 'SolidWorks CAD',
+      domain: '3D CAD',
       triVal: '3 Lobe · 6 pulsa / putaran',
       biVal: '2 Lobe · 4 pulsa / putaran',
       winner: '3lobes',
     },
     {
       metric: 'Debit Udara Efektif (Q)',
-      domain: 'ANSYS Fluent CFD',
+      domain: 'Simulasi CFD',
       triVal: `${tri.effectiveFlowM3Min.toFixed(2)} m³/min (${tri.effectiveFlowCfm.toFixed(0)} CFM)`,
       biVal: `${bi.effectiveFlowM3Min.toFixed(2)} m³/min (${bi.effectiveFlowCfm.toFixed(0)} CFM)`,
       winner:
@@ -117,14 +117,14 @@ export function ComparisonPanel({
     },
     {
       metric: 'Efisiensi Volumetrik',
-      domain: 'ANSYS Fluent CFD',
+      domain: 'Simulasi CFD',
       triVal: `${tri.volumetricEfficiencyPct.toFixed(1)}%`,
       biVal: `${bi.volumetricEfficiencyPct.toFixed(1)}%`,
       winner: '3lobes',
     },
     {
       metric: 'Amplitudo Pulsasi Tekanan (ΔP Ripple)',
-      domain: 'ANSYS Fluent CFD',
+      domain: 'Simulasi CFD',
       triVal: `±${tri.pulsationRipplePct.toFixed(1)}% (${tri.pulsationFreqHz.toFixed(1)} Hz)`,
       biVal: `±${bi.pulsationRipplePct.toFixed(1)}% (${bi.pulsationFreqHz.toFixed(1)} Hz)`,
       winner: '3lobes',
@@ -138,21 +138,21 @@ export function ComparisonPanel({
     },
     {
       metric: 'Tegangan Puncak Von Mises (Rotor & Poros)',
-      domain: 'ANSYS Mechanical FEA',
+      domain: 'Structural FEA',
       triVal: `${tri.maxVonMisesMpa.toFixed(1)} MPa (SF ${tri.safetyFactor.toFixed(2)}x)`,
       biVal: `${bi.maxVonMisesMpa.toFixed(1)} MPa (SF ${bi.safetyFactor.toFixed(2)}x)`,
       winner: '3lobes',
     },
     {
       metric: 'Defleksi Maksimum Poros Bare-Shaft',
-      domain: 'ANSYS Mechanical FEA',
+      domain: 'Structural FEA',
       triVal: `${tri.shaftDeflectionMm.toFixed(3)} mm`,
       biVal: `${bi.shaftDeflectionMm.toFixed(3)} mm`,
       winner: '3lobes',
     },
     {
       metric: 'Kecepatan Vibrasi RMS (ISO 10816-3)',
-      domain: 'ANSYS Modal & Harmonik',
+      domain: 'Modal & Harmonik',
       triVal: `${tri.rmsVibrationMmS.toFixed(2)} mm/s · ${tri.vibrationGrade}`,
       biVal: `${bi.rmsVibrationMmS.toFixed(2)} mm/s · ${bi.vibrationGrade}`,
       winner: '3lobes',
@@ -173,7 +173,7 @@ export function ComparisonPanel({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 pb-4 sm:pb-5 border-b border-slate-200">
           <div>
             <p className="text-xs font-medium text-amber-700 tracking-wide mb-1.5">
-              SolidWorks CAD · ANSYS Fluent CFD · ANSYS Mechanical FEA
+              3D CAD · Simulasi CFD · Structural FEA
             </p>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 text-balance">
               Komparasi Performa Roots Blower 3-Lobe vs Bi-Lobe
@@ -235,7 +235,7 @@ export function ComparisonPanel({
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-4 mb-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
-                  Gelombang Pulsasi Tekanan Keluaran (ANSYS Fluent CFD)
+                  Gelombang Pulsasi Tekanan Keluaran (Simulasi CFD)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   1 Putaran Poros Penuh (360°) pada ΔP {params.pressureKpa} kPa
@@ -303,7 +303,7 @@ export function ComparisonPanel({
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-4 mb-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
-                  Spektrum Vibrasi Harmonik & Frekuensi Natural (ANSYS Mechanical)
+                  Spektrum Vibrasi Harmonik & Frekuensi Natural (Modal FEA)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Eksitasi 1X ({tri.shaftFreqHz.toFixed(1)} Hz) & Blade Passing Frequency vs Mode Skid

@@ -256,7 +256,7 @@ export function MultibodyDynamicsPanel({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <p className="text-xs font-semibold text-emerald-700 tracking-wide mb-1">
-              RecurDyn-Style Multibody Dynamics · Timing Gear, V-Belt, Bearing ISO 281 & Isolator Skid
+              Analitik Multibody Dynamics · Timing Gear, V-Belt, Bearing ISO 281 & Isolator Skid
             </p>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
               <Cog className="w-6 h-6 text-emerald-600 shrink-0" />

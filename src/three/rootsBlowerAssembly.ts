@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
   createFigure8BorePoints,
   createRootsLobeShape,
-  sampleAnsysColormap,
+  sampleJetColormap,
 } from './rootsProfiles';
 import type { EngineeringMode, LobeType } from '../data/blowerPhysics';
 
@@ -196,7 +196,7 @@ export function buildRootsBlowerAssembly(lobeType: LobeType): BlowerAssemblyRefs
     return t;
   };
 
-  // --- Materials Palette (SolidWorks Industrial CAD PBR) ---
+  // --- Materials Palette (Industrial CAD PBR) ---
   const matFrameSteel = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0x293548,
@@ -1121,7 +1121,7 @@ export function buildRootsBlowerAssembly(lobeType: LobeType): BlowerAssemblyRefs
   root.add(dischargeSilencer);
 
   // =========================================================================
-  // 7. ANSYS FLUENT CFD FLOW STREAMLINES & INSTANCED TRACER PARTICLES
+  // 7. CFD FLOW STREAMLINES & INSTANCED TRACER PARTICLES
   // =========================================================================
   const cfdGroup = new THREE.Group();
   cfdGroup.visible = false;
@@ -1202,7 +1202,7 @@ export function buildRootsBlowerAssembly(lobeType: LobeType): BlowerAssemblyRefs
         : x > blowerCenterX + outerW * 0.4
         ? Math.min(1, 0.55 + ((x - (blowerCenterX + outerW * 0.4)) / 1.1) * 0.45)
         : Math.max(0, 0.38 * (1 - Math.max(0, y - blowerCenterY) / 1.1));
-      sampleAnsysColormap(pNorm, tmpColor);
+      sampleJetColormap(pNorm, tmpColor);
       colors[i * 3] = tmpColor.r;
       colors[i * 3 + 1] = tmpColor.g;
       colors[i * 3 + 2] = tmpColor.b;
@@ -1293,7 +1293,7 @@ export function buildRootsBlowerAssembly(lobeType: LobeType): BlowerAssemblyRefs
   });
 
   // =========================================================================
-  // 9. SOLIDWORKS CAD EDGE LINES & CFD MESH OVERLAY
+  // 9. 3D CAD EDGE LINES & CFD MESH OVERLAY
   // =========================================================================
   const edgeLines: THREE.LineSegments[] = [];
   const cfdWireOverlays: THREE.Mesh[] = [];
@@ -1387,7 +1387,7 @@ export function applyEngineeringModeVisuals(
   cfdMeshVisible = false,
   hiddenParts: Record<string, boolean> = {}
 ) {
-  const showCutaway = cutaway || mode === 'cfd';
+  const showCutaway = cutaway;
 
   // Per-part visibility from FeatureManager Tree
   (Object.entries(refs.groups) as [keyof BlowerAssemblyRefs['groups'], THREE.Group][]).forEach(
@@ -1445,9 +1445,11 @@ export function applyEngineeringModeVisuals(
     mat.needsUpdate = true;
   });
 
-  // Belt guard translucent when cutaway or exploded, legible in wireframe
+  // Belt guard translucent when cutaway is active, solid when closed, legible in wireframe
   const guardMat = refs.beltGuardMesh.material as THREE.MeshStandardMaterial;
-  guardMat.opacity = isWireframe ? 0.88 : showCutaway ? 0.22 : 0.88;
+  const guardTranslucent = showCutaway && !isWireframe;
+  guardMat.opacity = isWireframe ? 0.88 : guardTranslucent ? 0.20 : 0.94;
+  guardMat.depthWrite = !guardTranslucent;
   guardMat.needsUpdate = true;
 
   // CFD streamlines visibility (shown when CFD mode active AND user toggles Streamlines ON)
@@ -1463,12 +1465,12 @@ export function applyEngineeringModeVisuals(
 
     if (mode === 'fea') {
       const normalizedStress = Math.min(1, stressFactor * (0.45 + 0.55 * loadScale));
-      sampleAnsysColormap(normalizedStress, tmpColor);
+      sampleJetColormap(normalizedStress, tmpColor);
       mat.color.copy(tmpColor);
       mat.metalness = 0.25;
       mat.roughness = 0.55;
     } else if (mode === 'vibration') {
-      sampleAnsysColormap(stressFactor * 0.6, tmpColor);
+      sampleJetColormap(stressFactor * 0.6, tmpColor);
       mat.color.copy(tmpColor);
       mat.metalness = 0.2;
       mat.roughness = 0.6;
@@ -1486,7 +1488,7 @@ export function applyEngineeringModeVisuals(
       const rawNoise = baseNoiseMap[partId] ?? 0.3;
       const lobeFactor = lobeType === 'bilobes' ? 1.0 : 0.82;
       const normDba = Math.min(1, rawNoise * lobeFactor * (0.65 + 0.35 * (pressureKpa / 80)));
-      sampleAnsysColormap(normDba, tmpColor);
+      sampleJetColormap(normDba, tmpColor);
       mat.color.copy(tmpColor);
       mat.metalness = 0.2;
       mat.roughness = 0.62;

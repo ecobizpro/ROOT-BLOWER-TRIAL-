@@ -840,7 +840,7 @@ export function PartDetailDrawing2D({
 
           {/* MST Watermark inside Blueprint */}
           <image
-            href="/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp"
+            href={`${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`}
             x="725"
             y="340"
             width="145"

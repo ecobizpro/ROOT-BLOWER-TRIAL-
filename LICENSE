@@ -1,0 +1,57 @@
+SOFTWARE LICENSE AGREEMENT (PROPRIETARY — ALL RIGHTS RESERVED)
+
+RootsCAD Studio / RootsBlower CAD & CAE
+Copyright (c) 2026 Eko Sungkowo
+Contact Email: mediasarangtawon.com@gmail.com
+Website: https://mediasarangtawon.com
+
+1. Ownership
+This software, including its source code, 3D procedural geometry, 2D technical
+drawing generators, engineering calculation models, documentation, and report
+templates (collectively, the "Software"), is the exclusive property of
+Eko Sungkowo (mediasarangtawon.com). All rights not expressly granted are reserved.
+
+2. Permitted Use
+Subject to written authorization from the copyright holder, authorized users
+may access and run the Software for internal engineering evaluation, sizing,
+visualization, and technical reporting purposes.
+
+3. Restrictions
+Without prior written permission from Eko Sungkowo (mediasarangtawon.com), you
+may not:
+- Redistribute, sublicense, rent, lease, or resell the Software or any modified
+  version thereof as a standalone product or commercial service;
+- Remove, alter, or obscure any copyright, trademark, watermark, or license
+  notices contained in the Software or its exported reports;
+- Copy or republish proprietary calculation modules, UI designs, or generated
+  documentation templates for competing commercial use.
+
+4. Third-Party Open-Source Components
+This Software incorporates open-source libraries, fonts, and external runtime
+scripts licensed separately by their respective copyright holders. Their
+licenses and notices are listed in THIRD_PARTY_NOTICES.md and remain governed
+exclusively by their own applicable license terms. Nothing in this agreement
+restricts your rights under any applicable third-party open-source license.
+
+5. Engineering & Warranty Disclaimer
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+All sizing, CFD, FEA, multibody dynamics, mechanical transmission, electrical
+(PUIL 2020), acoustic, and thermodynamic calculations provided by this Software
+are intended as engineering estimation and preliminary design aids. Final
+equipment selection, safety verification, electrical panel compliance, and
+construction drawings must be reviewed and certified by a qualified licensed
+engineer against actual manufacturer datasheets and applicable local codes.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+6. Licensing & Inquiries
+For commercial licensing, customization, technical support, or permissions:
+Eko Sungkowo
+Email: mediasarangtawon.com@gmail.com
+Website: https://mediasarangtawon.com

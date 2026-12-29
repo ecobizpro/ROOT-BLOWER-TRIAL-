@@ -1,818 +1,990 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  BookMarked,
-  Printer,
+  BookOpen,
   Search,
+  Printer,
+  ArrowUpRight,
+  Compass,
+  Calculator,
+  Lightbulb,
+  ShieldCheck,
+  Wrench,
+  ListChecks,
+  Layers,
   X,
 } from 'lucide-react';
 import type { ActiveTab } from '../data/blowerPhysics';
+import {
+  NARRATIVE_BLOCKS,
+  MODULE_ARCHITECTURE,
+  TECHNICAL_CHAPTERS,
+  MASTER_RULES_OF_THUMB,
+  SOP_STEPS,
+  TROUBLESHOOTING_LIST,
+  STANDARDS_MATRIX,
+  GLOSSARY_TERMS,
+} from '../data/manualContent';
+import { MathFormula } from './MathFormula';
 
 interface ManualGuidePanelProps {
   onNavigateTab: (tab: ActiveTab) => void;
 }
 
-interface ManualSection {
-  id: string;
-  code: string;
-  title: string;
-  category: 'Dasar' | 'Modul CAD & 3D' | 'Analisis CAE' | 'Kalkulator' | 'Referensi & SOP';
-  summary: string;
-  targetTab?: ActiveTab;
-  targetLabel?: string;
-  points: { heading: string; detail: string }[];
-}
+type FilterCategory = 'all' | 'narrative' | 'technical' | 'reference';
 
-const MANUAL_SECTIONS: ManualSection[] = [
-  {
-    id: 'sec-a',
-    code: 'A',
-    title: 'Ikhtisar Sistem & Tujuan Aplikasi',
-    category: 'Dasar',
-    summary:
-      'RootsBlower CAD & Fluent adalah aplikasi web rekayasa terpadu untuk pemodelan 3D/2D, klasifikasi performa, simulasi multi-fisika (CFD, FEA, MBD, Termodinamika, Akustik), serta kalkulator transmisi Pulley–V-Belt dan Electric Motor untuk paket Roots Blower industri (DN40–DN300).',
-    points: [
-      {
-        heading: 'Target Pengguna',
-        detail:
-          'Dirancang untuk insinyur desain mekanik, tim EPC & tender, teknisi pemeliharaan pabrik (IPAL/STP, akuakultur, pneumatik, semen), dosen/mahasiswa teknik mesin, dan sales engineer.',
-      },
-      {
-        heading: 'Arsitektur Sinkronisasi Real-Time',
-        detail:
-          'Seluruh perhitungan dijalankan langsung di browser (client-side) tanpa ketergantungan server eksternal. Perubahan bore diameter, jenis rotor (3-Lobe/Bi-Lobe), RPM, atau ΔP langsung menyinkronkan tab Termodinamika, CFD Fluent, FEA, Multibody, dan Kalkulator.',
-      },
-      {
-        heading: 'Keunggulan Desain',
-        detail:
-          'Menggabungkan visualisasi 3D WebGL (Three.js), gambar teknik SVG ISO presisi, persamaan LaTeX interaktif (MathJax 3), dan tata letak responsif untuk layar desktop, tablet, maupun ponsel.',
-      },
-    ],
-  },
-  {
-    id: 'sec-b',
-    code: 'B',
-    title: 'Navigasi Antarmuka & Alur Kerja (Desktop & Mobile)',
-    category: 'Dasar',
-    summary:
-      'Aplikasi dibagi menjadi 3 zona utama: Bilah Navigasi Atas (Header), Area Kerja Tengah (Viewport / Panel Analisis), dan Bilah Navigasi Bawah khusus perangkat mobile.',
-    points: [
-      {
-        heading: 'Desktop & Tablet Lanskap',
-        detail:
-          'Gunakan deretan tab di header atas untuk berpindah antar modul dengan cepat. Garis aksen amber menandai tab yang sedang aktif. Tombol "Run CFD Solve" di kanan atas langsung mengaktifkan simulasi aliran 3D.',
-      },
-      {
-        heading: 'Mobile & Layar Sempit',
-        detail:
-          'Navigasi berpindah ke bilah tab bawah yang dapat digeser secara horizontal (thumb-zone). Di tab CAD Assembly 3D, tombol "Komponen" dan "Parameter" membuka panel geser (slide-over drawer) agar kanvas 3D tetap luas.',
-      },
-      {
-        heading: 'Ekspor Gambar & Dokumen',
-        detail:
-          'Gunakan tombol "Snapshot" di tab CAD Assembly untuk mengunduh tangkapan layar PNG beresolusi tinggi dengan watermark MST otomatis (transparansi 45%).',
-      },
-    ],
-  },
-  {
-    id: 'sec-c',
-    code: 'C',
-    title: 'Modul CAD Assembly 3D & Kontrol Viewport',
-    category: 'Modul CAD & 3D',
-    summary:
-      'Visualisasi rakitan lengkap Roots Blower berbasis WebGL yang menampilkan unit bare-shaft, elektromotor TEFC, sistem V-belt + pelindung, intake & discharge silencer, flexible joint, relief/check valve, pressure gauge, dan rangka skid UNP.',
-    targetTab: 'viewport',
-    targetLabel: 'Buka CAD Assembly 3D',
-    points: [
-      {
-        heading: 'Kontrol Kamera & Presets',
-        detail:
-          'Seret kiri untuk rotasi (orbit), scroll/pinch untuk zoom, dan seret kanan untuk geser (pan). Tersedia sudut cepat: Isometric, Front, Side, Top, dan Section Focus.',
-      },
-      {
-        heading: 'Mode Tampilan & Potongan',
-        detail:
-          'Pilih Shaded With Edges, Shaded, atau Wireframe. Aktifkan "Section View" untuk membelah casing sehingga gerakan rotor 3-Lobe / Bi-Lobe terlihat jelas. Geser slider "Explode" (0%–100%) untuk mengurai rakitan di ruang 3D.',
-      },
-      {
-        heading: 'Kontur CAE 3D & Perbandingan',
-        detail:
-          'Ganti mode kontur ke Fluent CFD [kPa], Mechanical FEA [MPa], Modal Vibration [mm], atau Akustik [dBA]. Aktifkan "Streamlines" dan "CFD Mesh" untuk inspeksi aliran, atau pilih "3-Lobe vs Bi-Lobe" untuk melihat dua unit berdampingan.',
-      },
-      {
-        heading: 'Feature Tree & Inspektor Parameter',
-        detail:
-          'Panel kiri menampilkan daftar komponen (bisa disembunyikan/dipilih satu per satu). Panel kanan menampilkan parameter RPM, ΔP, skala deformasi FEA, mode getaran, dan tombol cepat menuju Kurva CFD, Kurva FEA, dan Oktaf Kebisingan.',
-      },
-    ],
-  },
-  {
-    id: 'sec-d',
-    code: 'D',
-    title: 'Modul Katalog Performa Bore DN40–DN300',
-    category: 'Modul CAD & 3D',
-    summary:
-      'Database klasifikasi performa dan dimensi mekanik Roots Blower dari bore diameter 40 mm (DN40) hingga 300 mm (DN300).',
-    targetTab: 'catalog',
-    targetLabel: 'Buka Katalog DN40–300',
-    points: [
-      {
-        heading: 'Rentang Performa',
-        detail:
-          'Menampilkan nilai RPM operasional, kapasitas teoritis & efektif (Qₛ dalam m³/min dan CFM), kurva tekanan dari 0 kPa hingga tekanan maksimum kelasnya, daya poros (kW), dan rekomendasi daya elektromotor IEC.',
-      },
-      {
-        heading: 'Penyesuaian Dimensi Otomatis',
-        detail:
-          'Ketika ukuran bore dipilih, dimensi bodi blower & impeller, ukuran frame motor IEC, profil & ukuran rangka skid UNP, serta dimensi seluruh aksesori (silencer, flexible joint, check valve, sabuk) ikut menyesuaikan secara proporsional.',
-      },
-      {
-        heading: 'Terapkan ke 3D',
-        detail:
-          'Gunakan tombol penerapan ke 3D untuk langsung memuat bore, RPM, dan tekanan terpilih ke viewport utama.',
-      },
-    ],
-  },
-  {
-    id: 'sec-e',
-    code: 'E',
-    title: 'Modul Exploded View (1–22) & Detail Parts 3D/2D (1–31)',
-    category: 'Modul CAD & 3D',
-    summary:
-      'Studio inspeksi detail komponen individual untuk kebutuhan manufaktur, perakitan, pemeliharaan, dan identifikasi suku cadang.',
-    targetTab: 'parts',
-    targetLabel: 'Buka Detail Parts 3D/2D',
-    points: [
-      {
-        heading: 'Parts #1–#22 (Bare-Shaft Internals)',
-        detail:
-          'Mencakup seluruh komponen internal bare-shaft blower: casing, side cover, gear cover, timing gear heliks, rotor 3-Lobe/Bi-Lobe, poros, bearing, oil seal, piston ring, spacer, baut, dan plug oli.',
-      },
-      {
-        heading: 'Parts #23–#31 (Drive, Motor, Aksesoris & Skid)',
-        detail:
-          'Mencakup Pulley Motor (#23), Pulley Blower 6-spoke (#24), Electric Motor IEC TEFC (#25), Belt Guard berlubang (#26), Intake Silencer & Air Filter (#27), Discharge Silencer (#28), Flexible Joint EPDM (#29), Check/Relief Valve & Pressure Gauge (#30), dan UNP Base Frame/Skid (#31).',
-      },
-      {
-        heading: 'Tampilan Ganda 3D PBR & 2D ISO',
-        detail:
-          'Setiap part memiliki model 3D bertekstur (termasuk nameplate motor, jaring belt guard, dan dial pressure gauge) sekaligus gambar teknik 2D tampak depan & potongan yang terskala mengikuti ukuran bore DN aktif.',
-      },
-    ],
-  },
-  {
-    id: 'sec-f',
-    code: 'F',
-    title: 'Modul Analisis CFD Fluent (Aliran & Pulsasi)',
-    category: 'Analisis CAE',
-    summary:
-      'Analisis aerodinamika fluida kompresibel-rendah dan pulsasi tekanan keluaran secara terpisah dari FEA, tersinkronisasi penuh dengan kalkulator.',
-    targetTab: 'cfd',
-    targetLabel: 'Buka Tab CFD Fluent',
-    points: [
-      {
-        heading: 'Metrik Utama CFD',
-        detail:
-          'Menghitung debit efektif (Qₛ), efisiensi volumetrik (ηᵥ), kecepatan aliran pipa masuk/keluar (v₁, v₂), bilangan Reynolds & rezim aliran (Laminar/Transisi/Turbulen), tekanan dinamis (q₁), bilangan Mach, bilangan Strouhal, rugi tekan silencer, dan kecepatan jet kebocoran celah 0.12 mm.',
-      },
-      {
-        heading: 'Visualisasi Kurva',
-        detail:
-          'Menampilkan gelombang pulsasi tekanan keluaran 360° (perbandingan 3-Lobe 6 pulsa/rev vs Bi-Lobe 4 pulsa/rev) serta kurva sensitivitas Qₛ dan kebocoran slip terhadap kenaikan ΔP.',
-      },
-      {
-        heading: 'Matriks Perbandingan',
-        detail:
-          'Menyajikan tabel komparasi kuantitatif antara profil 3-Lobe dan Bi-Lobe lengkap dengan 3 kartu persamaan kunci MathJax.',
-      },
-    ],
-  },
-  {
-    id: 'sec-g',
-    code: 'G',
-    title: 'Modul Analisis FEA & Vibrasi Modal',
-    category: 'Analisis CAE',
-    summary:
-      'Evaluasi integritas struktur mekanik rotor, poros penggerak, rangka skid, serta respons resonansi getaran menurut standar ISO 20816-3.',
-    targetTab: 'fea',
-    targetLabel: 'Buka Tab FEA',
-    points: [
-      {
-        heading: 'Tegangan & Faktor Keamanan',
-        detail:
-          'Menghitung torsi poros (T), gaya radial gas akibat ΔP, tarikan V-belt, tegangan lentur (σ_b), tegangan geser torsi (τ), tegangan puncak Von Mises dengan faktor konsentrasi tegangan fillet/keyway (Kₜ), dan Safety Factor terhadap Sᵧ = 310 MPa.',
-      },
-      {
-        heading: 'Defleksi & Resonansi Modal',
-        detail:
-          'Memeriksa defleksi poros Euler–Bernoulli (δ) dibanding celah operasi nominal 0.12 mm, serta memplot spektrum vibrasi harmonik (1X & BPF) terhadap 3 frekuensi natural rangka skid (Mode 1, 2, 3).',
-      },
-      {
-        heading: 'Kurva Batas Desain',
-        detail:
-          'Kurva tegangan puncak Von Mises terhadap ΔP menampilkan garis batas desain SF = 2.5× (124 MPa) agar insinyur langsung melihat margin keamanan struktur.',
-      },
-    ],
-  },
-  {
-    id: 'sec-h',
-    code: 'H',
-    title: 'Modul Multibody Dynamics (MBD, ala RecurDyn)',
-    category: 'Analisis CAE',
-    summary:
-      'Simulasi dinamika multi-benda terkopel yang memodelkan interaksi antara timing gear heliks, dua rotor kontra-rotasi, sabuk V-belt, bantalan rol (bearing), dan isolator getaran skid.',
-    targetTab: 'mbd',
-    targetLabel: 'Buka Tab Multibody',
-    points: [
-      {
-        heading: 'Dinamika Timing Gear & Inersia Rotor',
-        detail:
-          'Menghitung gaya tangensial (Fₜ), radial (Fᵣ), dan aksial heliks (Fₐ), faktor dinamis Kᵥ, Gear Mesh Frequency (GMF), momen inersia gabungan dua rotor, riak torsi & fluktuasi kecepatan (Δω), serta margin celah dinamis.',
-      },
-      {
-        heading: 'V-Belt Whip & Umur Bearing ISO 281',
-        detail:
-          'Memeriksa tegangan sisi kencang/kendor sabuk, frekuensi span sabuk terhadap risiko whip/resonansi, beban radial/aksial bearing DE & NDE, beban ekuivalen (Pₑq), serta umur lelah L₁₀ₕ dalam jam operasi.',
-      },
-      {
-        heading: 'Isolasi Getaran 4-Mount Skid',
-        detail:
-          'Menghitung frekuensi natural bounce/pitch rangka di atas 4 isolator karet-baja, kurva transmisibilitas (Tᵣ) terhadap frekuensi 0–60 Hz, efisiensi isolasi (%), dan gaya dinamis yang diteruskan ke fondasi lantai.',
-      },
-    ],
-  },
-  {
-    id: 'sec-i',
-    code: 'I',
-    title: 'Modul Analisis Kebisingan (Akustik)',
-    category: 'Analisis CAE',
-    summary:
-      'Pemodelan spektrum akustik pita oktaf (63 Hz – 8 kHz, A-weighted) untuk mengevaluasi efektivitas intake/discharge silencer, enclosure, dan kepatuhan K3.',
-    targetTab: 'noise',
-    targetLabel: 'Buka Analisis Kebisingan',
-    points: [
-      {
-        heading: 'Spektrum Pita Oktaf & Redaman',
-        detail:
-          'Aktifkan/nonaktifkan Intake Silencer, Discharge Silencer, dan Acoustic Enclosure untuk melihat redaman dBA secara instan pada masing-masing frekuensi termasuk puncak tonal BPF.',
-      },
-      {
-        heading: 'Batas K3 & Peluruhan Jarak',
-        detail:
-          'Menghitung batas jam paparan kerja sesuai Permenaker No. 5/2018 & ISO 1999 (basis 85 dBA / 8 jam, exchange rate 3 dB) serta kurva peluruhan tekanan suara dari jarak 1 m hingga 30 m.',
-      },
-    ],
-  },
-  {
-    id: 'sec-j',
-    code: 'J',
-    title: 'Modul Analisis Termodinamika',
-    category: 'Analisis CAE',
-    summary:
-      'Evaluasi termodinamika mendalam kompresi isokorik Roots Blower (backflow loss) dibanding kompresi isentropik dan isotermal dengan koreksi elevasi & kelembaban.',
-    targetTab: 'thermo',
-    targetLabel: 'Buka Tab Termodinamika',
-    points: [
-      {
-        heading: 'Diagram P–V & T–s Interaktif',
-        detail:
-          'Memvisualisasikan perbedaan luas kerja siklus isokorik (segi empat dengan lonjakan backflow) terhadap kurva isentropik dan isotermal, serta jalur kenaikan entropi pada diagram T–s.',
-      },
-      {
-        heading: 'Neraca Energi, Eksergi & Ekspor CSV',
-        detail:
-          'Menampilkan diagram batang neraca energi, destruksi eksergi Gouy–Stodola (İ), efisiensi hukum ke-2 (ηᵢᵢ), status keamanan suhu (<95°C Aman, 95–119°C Waspada, ≥120°C Kritis), sensitivitas ΔP, tabel titik keadaan, dan tombol unduh CSV.',
-      },
-    ],
-  },
-  {
-    id: 'sec-k',
-    code: 'K',
-    title: 'Modul Kalkulator Manual, MathJax (01–16) & Referensi Resmi',
-    category: 'Kalkulator',
-    summary:
-      'Pusat perhitungan rekayasa terpadu dengan 16 kartu rumus MathJax 3 tersubstitusi otomatis, kalkulator ilmiah aman (tanpa eval), dan ringkasan real-time Termodinamika, CFD Fluent, FEA, serta Multibody Dynamics.',
-    targetTab: 'calculator',
-    targetLabel: 'Buka Tab Kalkulator',
-    points: [
-      {
-        heading: 'Mode Rumus Blower',
-        detail:
-          'Memuat 4 KPI utama, kartu ringkasan real-time Termodinamika, CFD Fluent, FEA, dan MBD (lengkap dengan tombol pintas ke tab masing-masing), panel 14 parameter input manual, serta 16 kartu rumus MathJax dengan substitusi nilai langsung.',
-      },
-      {
-        heading: 'Notasi Referensi Ilmiah [1]–[10]',
-        detail:
-          'Setiap kartu rumus mencantumkan kode standar/edisi buku teks resmi. Klik tombol [1]–[10] untuk langsung menggulir dan menyorot rujukan di tabel Daftar Pustaka di bagian bawah halaman.',
-      },
-      {
-        heading: 'Mode Kalkulator Ilmiah',
-        detail:
-          'Mendukung fungsi sqrt, sin, cos, tan, log, ln, pi, e, pangkat (^), persen (%), pratinjau LaTeX live, riwayat perhitungan yang dapat diklik ulang, dan chip sisip cepat nilai aktif blower (Vd, N, ΔP, Qₛ, P_shaft, ṁ, ρ₁, T₂s, İ, v₁, Re, T, σ_vm, SF, Fₜ, L₁₀ₕ).',
-      },
-    ],
-  },
-  {
-    id: 'sec-l',
-    code: 'L',
-    title: 'Modul Kalkulator Sistem Pulley & V-Belt',
-    category: 'Kalkulator',
-    summary:
-      'Kalkulator desain transmisi sabuk V sempit (Narrow V-Belt) profil SPZ, SPA, SPB, dan SPC berdasarkan ISO 4183, ISO 4184, ISO 5292, dan DIN 7753.',
-    targetTab: 'pulley',
-    targetLabel: 'Buka Kalkulator V-Belt',
-    points: [
-      {
-        heading: 'Pemilihan Puli & Kode Sabuk Standar',
-        detail:
-          'Menyediakan pilihan diameter puli standar Taper-Lock (63–800 mm), menghitung panjang pitch teoritis, memilih kode sabuk standar terdekat (mis. SPB 2000 Lw), dan menghitung ulang jarak sumbu aktual (Cₐ𝒸ₜ) secara eksak.',
-      },
-      {
-        heading: 'Tegangan Euler–Eytelwein & Cek Lapangan',
-        detail:
-          'Menghitung jumlah jalur sabuk (z), sudut kontak puli kecil (θ₁), tegangan sisi kencang (T₁), sisi kendor (T₂), tegangan sentrifugal (T꜀), beban radial overhang poros, gaya tekan defleksi gauge (1.6 mm / 100 mm span), allowance rel geser motor (-install / +take-up), dan frekuensi natural span sabuk.',
-      },
-      {
-        heading: 'Skematik SVG Proporsional',
-        detail:
-          'Gambar skematik dua puli dan sabuk berubah skala secara real-time mengikuti diameter d₁, d₂, dan jarak sumbu aktual, lengkap dengan label tegangan T₁/T₂ dan tombol "Hitung Otomatis" dari daya/RPM blower aktif.',
-      },
-    ],
-  },
-  {
-    id: 'sec-m',
-    code: 'M',
-    title: 'Modul Kalkulator Electric Motor Induksi',
-    category: 'Kalkulator',
-    summary:
-      'Kalkulator pemilihan dan analisis kelistrikan motor induksi 3-fasa/1-fasa sesuai IEC 60034-1, IEC 60034-30-1 (IE1–IE4), IEC 60947-4-1, dan PUIL 2020 (SNI 0225).',
-    targetTab: 'motor',
-    targetLabel: 'Buka Kalkulator Motor',
-    points: [
-      {
-        heading: 'Performa Listrik & Kelas Efisiensi',
-        detail:
-          'Menghitung ukuran kW standar & frame IEC, arus beban penuh (Iₙ), arus operasi, putaran & slip, torsi, efisiensi & rugi panas pada beban aktual, serta grafik kurva efisiensi dan cos φ pada beban 25%–125%.',
-      },
-      {
-        heading: 'Perbandingan Metode Starting',
-        detail:
-          'Membandingkan lonjakan arus start & torsi awal untuk Direct-On-Line (DOL), Star-Delta (Y–Δ), Soft Starter, dan VFD/Inverter dalam grafik batang horizontal.',
-      },
-      {
-        heading: 'Proteksi PUIL 2020, Kapasitor & Biaya PLN',
-        detail:
-          'Memberikan rekomendasi ukuran MCB/MCCB, setelan TOR (line & fasa delta), kontaktor AC-3, penampang kabel tembaga (mm²) & cek jatuh tegangan (≤3%), kapasitas capacitor bank (kVAR), serta estimasi biaya listrik Rp/bulan, Rp/tahun, dan penghematan tahunan dibanding IE1.',
-      },
-    ],
-  },
-  {
-    id: 'sec-n',
-    code: 'N',
-    title: 'Modul Gambar Teknik 2D (Sheet ID) & BOM / Metode',
-    category: 'Modul CAD & 3D',
-    summary:
-      'Lembar gambar kerja 2D bergaya ISO lengkap dengan potongan A–A profil rotor konjugat, anotasi CFD/FEA, etiket teknik (title block), serta dokumentasi Bill of Materials & setup metode simulasi.',
-    targetTab: 'drawing',
-    targetLabel: 'Buka Gambar Teknik 2D',
-    points: [
-      {
-        heading: 'Sheet 2D (ID)',
-        detail:
-          'Menyajikan pandangan ortogonal, potongan melintang ruang rotor 3-Lobe/Bi-Lobe, arah aliran, serta ringkasan nilai CFD/FEA aktif untuk referensi drafting.',
-      },
-      {
-        heading: 'BOM & Metode',
-        detail:
-          'Dapat dibuka melalui tombol "BOM & Metode" pada ribbon 3D untuk meninjau daftar komponen, asumsi boundary condition ANSYS Fluent & Mechanical, serta ringkasan rumus MathJax.',
-      },
-    ],
-  },
-  {
-    id: 'sec-o',
-    code: 'O',
-    title: 'Metodologi Ilmiah, Standar Resmi & Batasan Model',
-    category: 'Referensi & SOP',
-    summary:
-      'Seluruh perhitungan analitik mengacu pada standar rekayasa internasional/nasional dan buku teks standar teknik mesin.',
-    points: [
-      {
-        heading: 'Standar Utama yang Digunakan',
-        detail:
-          'ISO 1217:2009 (blower displacement & slip), IEC 60034-1/30-1 (motor & IE1–IE4), PUIL 2020 / SNI 0225 & IEC 60364-5-52 (kabel & jatuh tegangan), IEC 60947-4-1 (starter/proteksi), ISO 20816-3:2022 (vibrasi RMS), ISO 281:2007 (umur bearing L₁₀ₕ), AGMA 2001-D04 / ISO 6336 (gigi heliks), ISO 4183/4184/5292 & DIN 7753 (pulley & V-belt), ISO 3744:2010 & Permenaker 5/2018 (akustik & K3), serta IEEE 1036 (kapasitor bank).',
-      },
-      {
-        heading: 'Buku Teks Rujukan',
-        detail:
-          'Çengel & Boles (2019) Thermodynamics, White (2016) Fluid Mechanics, Budynas & Nisbett (2020) Shigley’s Mechanical Engineering Design, Rao (2018) Mechanical Vibrations, dan Chapman (2012) Electric Machinery Fundamentals.',
-      },
-      {
-        heading: 'Batasan & Disclaimer Rekayasa',
-        detail:
-          'Hasil simulasi dan kalkulator bersifat analitik-parametrik untuk tahap desain awal (preliminary sizing), studi perbandingan, dan edukasi. Untuk pengadaan/konstruksi final, tetap lakukan verifikasi akhir terhadap datasheet pabrikan, hasil uji FAT/ISO 1217, serta solver 3D FEM/CFD penuh.',
-      },
-    ],
-  },
-  {
-    id: 'sec-p',
-    code: 'P',
-    title: 'SOP Alur Kerja Desain End-to-End (8 Langkah)',
-    category: 'Referensi & SOP',
-    summary:
-      'Panduan urutan kerja yang disarankan untuk merancang paket Roots Blower dari spesifikasi kebutuhan proses hingga dokumentasi teknis.',
-    points: [
-      {
-        heading: 'Langkah 1–2: Tentukan Kebutuhan & Pilih Bore',
-        detail:
-          'Tentukan debit udara (Qₛ) dan tekanan kerja (ΔP) proses. Buka tab "Katalog DN40–300" untuk memilih ukuran bore (DN40–DN300) dan tipe rotor (disarankan 3-Lobe untuk kebisingan & pulsasi rendah).',
-      },
-      {
-        heading: 'Langkah 3–4: Validasi Termodinamika, CFD, FEA & MBD',
-        detail:
-          'Periksa suhu buang T₂ pada tab Termodinamika (<120°C), kecepatan pipa & pulsasi pada CFD Fluent, Safety Factor & vibrasi pada FEA (SF ≥ 2.5×, Zone A/B), serta umur bearing L₁₀ₕ & isolasi skid pada tab Multibody.',
-      },
-      {
-        heading: 'Langkah 5–6: Sizing Pulley–V-Belt & Electric Motor',
-        detail:
-          'Buka tab "Pulley & V-Belt" dan klik "Hitung Otomatis" untuk mendapatkan kode sabuk, jumlah jalur, dan beban radial. Lanjutkan ke tab "Electric Motor" dan klik "Sinkron" untuk menentukan kW IE3/IE4, metode starter, kabel PUIL 2020, dan estimasi biaya listrik.',
-      },
-      {
-        heading: 'Langkah 7–8: Verifikasi Kebisingan & Dokumentasi',
-        detail:
-          'Pastikan tingkat kebisingan di tab "Analisis Kebisingan" aman (<85 dBA atau tentukan kebutuhan enclosure). Tinjau detail komponen 3D/2D, ambil Snapshot PNG di CAD Assembly, unduh data CSV termodinamika, dan simpan PDF panduan/sheet 2D.',
-      },
-    ],
-  },
-  {
-    id: 'sec-q',
-    code: 'Q',
-    title: 'Pemecahan Masalah (Troubleshooting) & Peringatan',
-    category: 'Referensi & SOP',
-    summary:
-      'Panduan interpretasi cepat ketika muncul indikator waspada atau kritis di berbagai modul.',
-    points: [
-      {
-        heading: 'Suhu Discharge Kritis (T₂ ≥ 120°C)',
-        detail:
-          'Turunkan ΔP kerja, periksa elevasi/suhu masuk T₁, beralih ke rotor 3-Lobe (efisiensi termal lebih baik), atau tambahkan pendingin udara buang (aftercooler) / gunakan blower dua tingkat.',
-      },
-      {
-        heading: 'FEA Kritis (SF < 1.8×) atau Vibrasi Zone C',
-        detail:
-          'Perbesar kelas bore agar diameter poros meningkat, kurangi ΔP, geser RPM menjauhi frekuensi natural skid (Mode 1/2/3), atau kurangi tarikan berlebih pada V-belt.',
-      },
-      {
-        heading: 'Belt Whip / Wrap Angle < 120° / Kecepatan > 30 m/s',
-        detail:
-          'Perbesar jarak sumbu C untuk menaikkan sudut kontak θ₁. Jika kecepatan sabuk > 30 m/s, lakukan balancing puli G2.5 atau perkecil diameter d₁ sambil menjaga rasio. Jika beresonansi, ubah panjang span atau tegangan sabuk.',
-      },
-      {
-        heading: 'Jatuh Tegangan Kabel > 3% atau Arus Start DOL Tinggi',
-        detail:
-          'Naikkan satu tingkat ukuran penampang kabel tembaga (mm²). Untuk motor ≥ 11 kW, ganti starter dari DOL ke Star-Delta, Soft Starter, atau VFD agar arus kejut jaringan PLN turun signifikan.',
-      },
-      {
-        heading: 'Amplifikasi Isolator Skid (Tᵣ > 1)',
-        detail:
-          'Artinya frekuensi putar poros (1X) masih terlalu dekat dengan frekuensi natural bounce isolator. Gunakan isolator karet yang lebih lunak (defleksi statis lebih besar) agar fₙ turun di bawah 1X/√2.',
-      },
-    ],
-  },
-  {
-    id: 'sec-r',
-    code: 'R',
-    title: 'FAQ, Performa Perangkat & Pencetakan Manual',
-    category: 'Referensi & SOP',
-    summary:
-      'Pertanyaan umum terkait penggunaan aplikasi, kompatibilitas perangkat, dan penyimpanan hasil kerja.',
-    points: [
-      {
-        heading: 'Apakah aplikasi memerlukan koneksi internet?',
-        detail:
-          'Semua logika fisika dan 3D berjalan lokal di browser. Koneksi internet hanya diperlukan saat pertama kali memuat skrip perender rumus MathJax 3.',
-      },
-      {
-        heading: 'Mengapa tampilan 3D terasa berat di ponsel lama?',
-        detail:
-          'Gunakan mode "Shaded" tanpa wireframe mesh CFD, matikan "Streamlines" sementara, dan hindari mode perbandingan ganda ("3-Lobe vs Bi-Lobe") saat membutuhkan frame rate lebih halus.',
-      },
-      {
-        heading: 'Bagaimana cara menyimpan manual ini sebagai PDF?',
-        detail:
-          'Klik tombol "Cetak / PDF" di kanan atas halaman ini, lalu pilih tujuan "Save as PDF" pada dialog cetak browser Anda.',
-      },
-    ],
-  },
-];
-
-const GLOSSARY_TERMS: { term: string; meaning: string }[] = [
-  { term: 'BPF (Blade Passing Frequency)', meaning: 'Frekuensi pulsa udara utama blower: 2 × jumlah lobe × (RPM/60) Hz.' },
-  { term: 'CFM', meaning: 'Cubic Feet per Minute; satuan laju alir udara (1 m³/min ≈ 35.315 CFM).' },
-  { term: 'DN (Diameter Nominal)', meaning: 'Ukuran nominal flensa/pipa hisap & buang blower dalam mm (DN40–DN300).' },
-  { term: 'Eksergi / Destruksi (İ)', meaning: 'Kerja berguna maksimum yang hilang akibat ireversibilitas termodinamika (İ = T₁·ṁ·Δs).' },
-  { term: 'FLC (Iₙ)', meaning: 'Full-Load Current; arus nominal motor pada daya & tegangan terukur.' },
-  { term: 'GMF (Gear Mesh Frequency)', meaning: 'Frekuensi kontak gigi timing gear: jumlah gigi (z) × (RPM/60) Hz.' },
-  { term: 'IE1 – IE4', meaning: 'Kelas efisiensi energi motor induksi menurut standar IEC 60034-30-1.' },
-  { term: 'ISO 20816-3', meaning: 'Standar evaluasi getaran mekanis mesin industri (Zone A/B/C/D; menggantikan ISO 10816-3).' },
-  { term: 'Kₜ (Faktor Konsentrasi Tegangan)', meaning: 'Pengali tegangan puncak pada area fillet akar rotor atau alur pasak (keyway).' },
-  { term: 'L₁₀ₕ', meaning: 'Umur lelah bearing (jam) saat 90% populasi bantalan beroperasi tanpa kegagalan fatik (ISO 281).' },
-  { term: 'Mach Number (Ma)', meaning: 'Rasio kecepatan aliran udara terhadap kecepatan suara lokal; <0.3 dianggap inkompresibel.' },
-  { term: 'MBD (Multibody Dynamics)', meaning: 'Analisis dinamika sistem multi-benda terkopel (gigi, rotor, sabuk, bearing, dan isolator).' },
-  { term: 'PRV (Pressure Relief Valve)', meaning: 'Katup pengaman pegas yang membuang tekanan berlebih agar casing/motor tidak rusak.' },
-  { term: 'PUIL 2020 (SNI 0225)', meaning: 'Persyaratan Umum Instalasi Listrik di Indonesia untuk pemilihan kabel, proteksi, dan batas ΔV.' },
-  { term: 'Qₛ', meaning: 'Kapasitas udara efektif aktual blower setelah dikurangi kebocoran internal (slip).' },
-  { term: 'Reynolds Number (Re)', meaning: 'Bilangan tak berdimensi penentu rezim aliran Laminar (<2300), Transisi, atau Turbulen (>4000).' },
-  { term: 'rₚ (Rasio Tekanan)', meaning: 'Perbandingan tekanan absolut keluar terhadap tekanan absolut masuk: (P₁+ΔP)/P₁.' },
-  { term: 'Safety Factor (SF)', meaning: 'Perbandingan kekuatan luluh material (Sᵧ) terhadap tegangan kerja maksimum (σ_vm).' },
-  { term: 'Slip (Blower / Motor)', meaning: 'Pada blower: aliran balik internal lewat celah rotor. Pada motor: selisih kecepatan sinkron dan rotor.' },
-  { term: 'Strouhal Number (St)', meaning: 'Bilangan tak berdimensi frekuensi pelepasan pusaran/pulsa: (BPF × D)/v.' },
-  { term: 'TOR (Thermal Overload Relay)', meaning: 'Relai proteksi arus lebih termal untuk melindungi lilitan motor dari panas berlebih.' },
-  { term: 'Transmissibility (Tᵣ)', meaning: 'Rasio gaya getaran yang diteruskan ke fondasi terhadap gaya eksitasi mesin.' },
-  { term: 'V_d (Displacement)', meaning: 'Volume udara teoritis yang dipindahkan per satu putaran poros penuh (L/rev).' },
-  { term: 'Von Mises Stress (σ_vm)', meaning: 'Tegangan ekivalen skalar untuk memprediksi kegagalan luluh material ulet akibat beban gabungan.' },
-  { term: 'Wrap Angle (θ₁)', meaning: 'Sudut busur kontak sabuk V-belt pada puli kecil; minimum aman umumnya ≥120°.' },
+const FILTER_OPTIONS: { id: FilterCategory; label: string }[] = [
+  { id: 'all', label: 'Semua (A–Z)' },
+  { id: 'narrative', label: 'Narasi & Modul' },
+  { id: 'technical', label: 'Teknis & Rumus' },
+  { id: 'reference', label: 'Rule of Thumb & SOP' },
 ];
 
 export function ManualGuidePanel({ onNavigateTab }: ManualGuidePanelProps) {
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<FilterCategory>('all');
 
-  const normQuery = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase();
 
-  const filteredSections = useMemo(() => {
-    if (!normQuery) return MANUAL_SECTIONS;
-    return MANUAL_SECTIONS.filter(
-      (s) =>
-        s.code.toLowerCase().includes(normQuery) ||
-        s.title.toLowerCase().includes(normQuery) ||
-        s.summary.toLowerCase().includes(normQuery) ||
-        s.category.toLowerCase().includes(normQuery) ||
-        s.points.some(
-          (p) =>
-            p.heading.toLowerCase().includes(normQuery) ||
-            p.detail.toLowerCase().includes(normQuery)
-        )
+  const matches = (...texts: (string | undefined)[]) => {
+    if (!q) return true;
+    return texts.some((t) => (t ?? '').toLowerCase().includes(q));
+  };
+
+  const filteredNarratives = useMemo(() => {
+    if (category !== 'all' && category !== 'narrative') return [];
+    return NARRATIVE_BLOCKS.filter((b) =>
+      matches(
+        b.code,
+        b.title,
+        b.lead,
+        ...b.paragraphs,
+        ...(b.highlights ?? []).flatMap((h) => [h.title, h.detail]),
+      ),
     );
-  }, [normQuery]);
+  }, [category, q]);
+
+  const filteredModules = useMemo(() => {
+    if (category !== 'all' && category !== 'narrative') return [];
+    return MODULE_ARCHITECTURE.filter((m) =>
+      matches(m.code, m.name, m.role, m.description),
+    );
+  }, [category, q]);
+
+  const filteredChapters = useMemo(() => {
+    if (category !== 'all' && category !== 'technical') return [];
+    return TECHNICAL_CHAPTERS.filter((ch) =>
+      matches(
+        ch.code,
+        ch.title,
+        ch.standardTag,
+        ...ch.processNarrative,
+        ...ch.parameters.flatMap((p) => [
+          p.symbol,
+          p.name,
+          p.unit,
+          p.meaning,
+          p.purpose,
+          p.typicalRange,
+        ]),
+        ...ch.formulas.flatMap((f) => [f.label, f.note, f.tex]),
+        ...ch.rulesOfThumb.flatMap((r) => [r.rule, r.detail]),
+        ...ch.standards,
+      ),
+    );
+  }, [category, q]);
+
+  const filteredMasterRules = useMemo(() => {
+    if (category !== 'all' && category !== 'reference') return [];
+    return MASTER_RULES_OF_THUMB.filter((r) =>
+      matches(r.domain, r.metric, r.ruleValue, r.implication),
+    );
+  }, [category, q]);
+
+  const filteredSop = useMemo(() => {
+    if (category !== 'all' && category !== 'reference') return [];
+    return SOP_STEPS.filter((s) => matches(s.step, s.title, s.detail));
+  }, [category, q]);
+
+  const filteredTroubleshooting = useMemo(() => {
+    if (category !== 'all' && category !== 'reference') return [];
+    return TROUBLESHOOTING_LIST.filter((t) =>
+      matches(t.symptom, t.cause, t.action),
+    );
+  }, [category, q]);
+
+  const filteredStandards = useMemo(() => {
+    if (category !== 'all' && category !== 'reference') return [];
+    return STANDARDS_MATRIX.filter((s) => matches(s.code, s.scope));
+  }, [category, q]);
 
   const filteredGlossary = useMemo(() => {
-    if (!normQuery) return GLOSSARY_TERMS;
-    return GLOSSARY_TERMS.filter(
-      (g) =>
-        g.term.toLowerCase().includes(normQuery) ||
-        g.meaning.toLowerCase().includes(normQuery)
-    );
-  }, [normQuery]);
+    if (category !== 'all' && category !== 'reference') return [];
+    return GLOSSARY_TERMS.filter((g) => matches(g.term, g.meaning));
+  }, [category, q]);
 
-  const jumpToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const totalMatches =
+    filteredNarratives.length +
+    filteredModules.length +
+    filteredChapters.length +
+    filteredMasterRules.length +
+    filteredSop.length +
+    filteredTroubleshooting.length +
+    filteredStandards.length +
+    filteredGlossary.length;
+
+  const jumpToSection = (id: string, neededCategory: FilterCategory) => {
+    const needsSwitch = category !== 'all' && category !== neededCategory;
+    if (needsSwitch) setCategory('all');
+    window.setTimeout(
+      () => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      },
+      needsSwitch ? 40 : 0,
+    );
   };
 
   return (
     <div className="w-full h-full overflow-y-auto bg-[#F8FAFC] text-slate-900 p-3.5 sm:p-5 lg:p-7">
-      <div className="max-w-[1440px] mx-auto space-y-5">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200">
-          <div>
-            <p className="text-xs font-semibold text-amber-700 tracking-wide mb-1">
-              Dokumentasi Resmi Aplikasi · Panduan Pengguna, Metodologi, SOP & Glosarium
-            </p>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <BookMarked className="w-6 h-6 text-amber-600 shrink-0" />
-              Manual WebApp RootsBlower CAD & Fluent (A–Z)
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            {/* Search Input */}
-            <div className="relative flex-1 sm:flex-initial">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari bab, rumus, istilah..."
-                className="w-full sm:w-64 pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-amber-500"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Hapus pencarian"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+      <div className="max-w-[1320px] mx-auto space-y-5">
+        {/* Hero Header */}
+        <header className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+          <div className="h-1 bg-gradient-to-r from-slate-900 via-slate-700 to-amber-500" />
+          <div className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-600">
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>Engineering Handbook &amp; Manual WebApp</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Panduan Lengkap RootsBlower CAD &amp; CAE (A–Z)
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">
+                Narasi menyeluruh mengenai fungsi, tujuan, manfaat, dan kelebihan
+                platform — dilanjutkan pembahasan teknis mendalam tiap proses,
+                arti dan tujuan parameter, rumus resmi MathJax, Rule of Thumb
+                lapangan, serta standar internasional acuan.
+              </p>
+              <div className="pt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 font-medium">
+                <span>{NARRATIVE_BLOCKS.length} Bab Narasi</span>
+                <span>•</span>
+                <span>{MODULE_ARCHITECTURE.length} Modul Terintegrasi</span>
+                <span>•</span>
+                <span>{TECHNICAL_CHAPTERS.length} Bab Teknis (T1–T8)</span>
+                <span>•</span>
+                <span>{MASTER_RULES_OF_THUMB.length} Rule of Thumb</span>
+                <span>•</span>
+                <span>{STANDARDS_MATRIX.length} Standar Resmi</span>
+                <span>•</span>
+                <span>{GLOSSARY_TERMS.length} Glosarium</span>
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#0F172A] hover:bg-slate-800 text-white rounded-md transition-colors whitespace-nowrap"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              Cetak / PDF
-            </button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 print:hidden">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Cari rumus, parameter, ISO, T1..."
+                  className="w-full sm:w-64 pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 text-slate-900 placeholder:text-slate-400"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Hapus pencarian"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Cetak / PDF</span>
+              </button>
+            </div>
           </div>
-        </div>
+
+          {/* Filter Bar */}
+          <div className="px-4 sm:px-6 py-2.5 bg-slate-50/80 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {FILTER_OPTIONS.map((opt) => {
+                const active = category === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCategory(opt.id)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {q && (
+              <span className="text-[11px] font-medium text-slate-500">
+                Ditemukan <strong className="text-slate-900">{totalMatches}</strong>{' '}
+                item relevan untuk &ldquo;{query.trim()}&rdquo;
+              </span>
+            )}
+          </div>
+        </header>
 
         {/* Mobile Quick Jump */}
-        <div className="lg:hidden print:hidden bg-white border border-slate-200 rounded-lg p-2.5">
+        <div className="lg:hidden sticky top-0 z-20 bg-[#F8FAFC]/95 backdrop-blur-xs py-1 print:hidden">
           <select
+            aria-label="Lompat cepat ke bagian manual"
             defaultValue=""
             onChange={(e) => {
-              if (e.target.value) jumpToSection(e.target.value);
+              const val = e.target.value;
+              if (!val) return;
+              const [id, cat] = val.split('|') as [string, FilterCategory];
+              jumpToSection(id, cat);
+              e.target.value = '';
             }}
-            aria-label="Lompat ke bagian manual"
-            className="w-full text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5"
+            className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-800 shadow-xs"
           >
-            <option value="">Daftar Isi Cepat (Lompat ke Bagian A–Z)...</option>
-            {MANUAL_SECTIONS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code}. {s.title}
+            <option value="">Lompat cepat ke bab...</option>
+            <optgroup label="Bagian I — Narasi">
+              {NARRATIVE_BLOCKS.map((b) => (
+                <option key={b.id} value={`${b.id}|narrative`}>
+                  {b.code}. {b.title}
+                </option>
+              ))}
+              <option value="sec-modules|narrative">
+                Arsitektur 14 Modul
               </option>
-            ))}
-            <option value="sec-glossary">S. Glosarium Istilah & Simbol Teknik (A–Z)</option>
+            </optgroup>
+            <optgroup label="Bagian II — Teknis & Rumus">
+              {TECHNICAL_CHAPTERS.map((ch) => (
+                <option key={ch.id} value={`${ch.id}|technical`}>
+                  {ch.code} — {ch.title}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Bagian III — Referensi">
+              <option value="sec-master-rules|reference">
+                Tabel Master Rule of Thumb
+              </option>
+              <option value="sec-sop|reference">SOP 8 Langkah</option>
+              <option value="sec-troubleshooting|reference">
+                Troubleshooting Lapangan
+              </option>
+              <option value="sec-standards|reference">
+                Matriks Standar Resmi
+              </option>
+              <option value="sec-glossary|reference">Glosarium A–Z</option>
+            </optgroup>
           </select>
         </div>
 
-        {/* Main 2-Column Layout: Sticky TOC + Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Desktop Sticky Table of Contents */}
-          <aside className="hidden lg:block lg:col-span-3 sticky top-4 bg-white border border-slate-200 rounded-lg p-3.5 space-y-2 max-h-[calc(100dvh-130px)] overflow-y-auto print:hidden">
-            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-slate-100">
-              Daftar Isi ({MANUAL_SECTIONS.length + 1} Bagian)
+        {/* Main 2-Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-5 items-start">
+          {/* Sticky Desktop TOC */}
+          <aside className="hidden lg:block sticky top-4 bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs max-h-[calc(100vh-120px)] overflow-y-auto print:hidden">
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 px-2 pb-2 border-b border-slate-100">
+              Daftar Isi Manual
             </div>
-            <nav className="space-y-0.5">
-              {MANUAL_SECTIONS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => jumpToSection(s.id)}
-                  className="w-full text-left px-2 py-1.5 rounded text-xs hover:bg-amber-50 text-slate-700 hover:text-slate-900 flex items-start gap-2 transition-colors cursor-pointer"
-                >
-                  <span className="font-mono font-bold text-amber-700 shrink-0 w-4">
-                    {s.code}.
-                  </span>
-                  <span className="leading-snug truncate">{s.title}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => jumpToSection('sec-glossary')}
-                className="w-full text-left px-2 py-1.5 rounded text-xs hover:bg-amber-50 text-slate-700 hover:text-slate-900 flex items-start gap-2 transition-colors cursor-pointer"
-              >
-                <span className="font-mono font-bold text-amber-700 shrink-0 w-4">
-                  S.
-                </span>
-                <span className="leading-snug truncate">Glosarium Istilah (A–Z)</span>
-              </button>
+
+            <nav className="mt-2.5 space-y-4 text-xs">
+              <div>
+                <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Bagian I · Narasi
+                </div>
+                <ul className="space-y-0.5">
+                  {NARRATIVE_BLOCKS.map((b) => (
+                    <li key={b.id}>
+                      <button
+                        type="button"
+                        onClick={() => jumpToSection(b.id, 'narrative')}
+                        className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors leading-snug cursor-pointer"
+                      >
+                        <span className="font-mono text-[10px] font-bold text-amber-600 mr-1.5">
+                          {b.code}
+                        </span>
+                        {b.title}
+                      </button>
+                    </li>
+                  ))}
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => jumpToSection('sec-modules', 'narrative')}
+                      className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors leading-snug cursor-pointer"
+                    >
+                      <span className="font-mono text-[10px] font-bold text-slate-400 mr-1.5">
+                        14
+                      </span>
+                      Arsitektur Modul
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Bagian II · Teknis &amp; Rumus
+                </div>
+                <ul className="space-y-0.5">
+                  {TECHNICAL_CHAPTERS.map((ch) => (
+                    <li key={ch.id}>
+                      <button
+                        type="button"
+                        onClick={() => jumpToSection(ch.id, 'technical')}
+                        className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors leading-snug cursor-pointer"
+                      >
+                        <span className="font-mono text-[10px] font-bold text-amber-600 mr-1.5">
+                          {ch.code}
+                        </span>
+                        {ch.title.split('(')[0].trim()}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <div className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Bagian III · Referensi
+                </div>
+                <ul className="space-y-0.5">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        jumpToSection('sec-master-rules', 'reference')
+                      }
+                      className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      Master Rule of Thumb
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => jumpToSection('sec-sop', 'reference')}
+                      className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      SOP 8 Langkah Desain
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        jumpToSection('sec-troubleshooting', 'reference')
+                      }
+                      className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      Troubleshooting
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        jumpToSection('sec-standards', 'reference')
+                      }
+                      className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      Matriks Standar Resmi
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => jumpToSection('sec-glossary', 'reference')}
+                      className="w-full text-left px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      Glosarium A–Z
+                    </button>
+                  </li>
+                </ul>
+              </div>
             </nav>
           </aside>
 
-          {/* Manual Content */}
-          <div className="lg:col-span-9 space-y-4">
-            {/* Key Overview Strip */}
-            {!normQuery && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 rounded-lg p-3">
-                  <div className="text-[10px] text-slate-500 font-medium">Rentang Ukuran</div>
-                  <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
-                    DN40 – DN300
-                  </div>
-                  <div className="text-[10px] text-slate-500">3-Lobe & Bi-Lobe</div>
-                </div>
-                <div className="bg-white border border-slate-200 rounded-lg p-3">
-                  <div className="text-[10px] text-slate-500 font-medium">Detail Parts</div>
-                  <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
-                    31 Parts
-                  </div>
-                  <div className="text-[10px] text-slate-500">3D PBR + 2D ISO</div>
-                </div>
-                <div className="bg-white border border-slate-200 rounded-lg p-3">
-                  <div className="text-[10px] text-slate-500 font-medium">Domain Simulasi</div>
-                  <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
-                    5 Modul CAE
-                  </div>
-                  <div className="text-[10px] text-slate-500">CFD · FEA · MBD · Noise · Termo</div>
-                </div>
-                <div className="bg-white border border-slate-200 rounded-lg p-3">
-                  <div className="text-[10px] text-slate-500 font-medium">Kalkulator Resmi</div>
-                  <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
-                    3 Kalkulator
-                  </div>
-                  <div className="text-[10px] text-slate-500">Blower · V-Belt · Motor</div>
-                </div>
+          {/* Reading Column */}
+          <div className="space-y-6 min-w-0">
+            {totalMatches === 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
+                <p className="text-sm font-semibold text-slate-800">
+                  Tidak ada bagian manual yang cocok dengan &ldquo;{query.trim()}&rdquo;
+                </p>
+                <p className="text-xs text-slate-500">
+                  Coba kata kunci seperti <em>ISO 1217</em>, <em>T1</em>,{' '}
+                  <em>PUIL</em>, <em>Von Mises</em>, atau <em>V-belt</em>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setCategory('all');
+                  }}
+                  className="px-4 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer"
+                >
+                  Hapus Pencarian
+                </button>
               </div>
             )}
 
-            {/* Filtered Sections */}
-            {filteredSections.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-500">
-                Tidak ada bagian manual yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
-              </div>
-            ) : (
-              filteredSections.map((sec) => (
-                <section
-                  key={sec.id}
-                  id={sec.id}
-                  className="bg-white border border-slate-200 rounded-lg p-4 sm:p-5 space-y-3 scroll-mt-4"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
-                    <div>
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
-                          BAGIAN {sec.code}
-                        </span>
-                        <span className="text-[10px] font-medium text-slate-500">
-                          {sec.category}
-                        </span>
-                      </div>
-                      <h2 className="text-base sm:text-[17px] font-bold text-slate-900">
-                        {sec.title}
-                      </h2>
-                    </div>
+            {/* PART I: NARRATIVE */}
+            {filteredNarratives.length > 0 && (
+              <section className="space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-300 pb-2">
+                  <Compass className="w-4 h-4 text-amber-600" />
+                  <h2 className="text-sm font-bold uppercase tracking-[0.08em] text-slate-800">
+                    Bagian I — Narasi, Tujuan, Manfaat &amp; Kelebihan Platform
+                  </h2>
+                </div>
 
-                    {sec.targetTab && sec.targetLabel && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigateTab(sec.targetTab!)}
-                        className="print:hidden inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-slate-50 hover:bg-amber-50 border border-slate-300 hover:border-amber-400 text-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {sec.targetLabel}
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-
-                  <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-                    {sec.summary}
-                  </p>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                    {sec.points.map((pt) => (
-                      <div
-                        key={pt.heading}
-                        className="bg-slate-50 border border-slate-100 rounded-md p-3 space-y-1"
-                      >
-                        <h3 className="text-xs font-bold text-slate-900">{pt.heading}</h3>
-                        <p className="text-[11.5px] text-slate-600 leading-relaxed">
-                          {pt.detail}
+                {filteredNarratives.map((block) => (
+                  <article
+                    key={block.id}
+                    id={block.id}
+                    className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4 scroll-mt-4 break-inside-avoid"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded bg-slate-900 text-white font-mono text-[11px] font-bold">
+                            {block.code}
+                          </span>
+                          <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                            {block.title}
+                          </h3>
+                        </div>
+                        <p className="text-xs sm:text-sm font-medium text-amber-700">
+                          {block.lead}
                         </p>
                       </div>
-                    ))}
-                  </div>
-                </section>
-              ))
+                      {block.targetTab && (
+                        <button
+                          type="button"
+                          onClick={() => onNavigateTab(block.targetTab!)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold bg-slate-50 text-slate-800 border border-slate-200 rounded-lg hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-colors shrink-0 cursor-pointer print:hidden"
+                        >
+                          <span>{block.targetLabel ?? 'Buka Modul'}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-3 text-[13px] sm:text-sm text-slate-700 leading-relaxed">
+                      {block.paragraphs.map((p, idx) => (
+                        <p key={idx}>{p}</p>
+                      ))}
+                    </div>
+
+                    {block.highlights && block.highlights.length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                        {block.highlights.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1"
+                          >
+                            <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                              <span>{item.title}</span>
+                            </div>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              {item.detail}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </section>
             )}
 
-            {/* Glossary S: A–Z */}
-            <section
-              id="sec-glossary"
-              className="bg-white border border-slate-200 rounded-lg overflow-hidden scroll-mt-4"
-            >
-              <div className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 mr-2">
-                    BAGIAN S
-                  </span>
-                  <span className="text-sm sm:text-base font-bold text-slate-900">
-                    Glosarium Istilah & Simbol Teknik (A–Z)
+            {/* MODULE ARCHITECTURE */}
+            {filteredModules.length > 0 && (
+              <section
+                id="sec-modules"
+                className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4 scroll-mt-4 break-inside-avoid"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-slate-700" />
+                    <h3 className="text-base font-bold text-slate-900">
+                      Arsitektur {MODULE_ARCHITECTURE.length} Modul Terintegrasi
+                    </h3>
+                  </div>
+                  <span className="text-[11px] font-medium text-slate-500">
+                    Klik modul untuk langsung membuka tab aktif
                   </span>
                 </div>
-                <span className="text-[11px] font-mono text-slate-500">
-                  {filteredGlossary.length} istilah
-                </span>
-              </div>
 
-              {filteredGlossary.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">
-                  Tidak ada istilah glosarium yang cocok.
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                  {filteredModules.map((mod) => (
+                    <button
+                      key={mod.code}
+                      type="button"
+                      onClick={() => onNavigateTab(mod.tab)}
+                      className="group text-left p-3.5 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-400 hover:shadow-xs transition-all space-y-1.5 cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white shrink-0">
+                            {mod.code}
+                          </span>
+                          <span className="text-xs font-bold text-slate-900 truncate">
+                            {mod.name}
+                          </span>
+                        </div>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 shrink-0 transition-colors print:hidden" />
+                      </div>
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
+                        {mod.role}
+                      </div>
+                      <p className="text-[11.5px] text-slate-600 leading-relaxed">
+                        {mod.description}
+                      </p>
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[480px] text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs text-slate-600">
-                        <th className="py-2.5 px-4 font-semibold w-56">Istilah / Simbol</th>
-                        <th className="py-2.5 px-4 font-semibold">Definisi Singkat</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 text-xs">
-                      {filteredGlossary.map((g) => (
-                        <tr key={g.term} className="hover:bg-slate-50">
-                          <td className="py-2 px-4 font-mono font-semibold text-slate-900">
-                            {g.term}
-                          </td>
-                          <td className="py-2 px-4 text-slate-600">{g.meaning}</td>
-                        </tr>
+              </section>
+            )}
+
+            {/* PART II: TECHNICAL CHAPTERS */}
+            {filteredChapters.length > 0 && (
+              <section className="space-y-5">
+                <div className="flex items-center gap-2 border-b border-slate-300 pb-2">
+                  <Calculator className="w-4 h-4 text-amber-600" />
+                  <h2 className="text-sm font-bold uppercase tracking-[0.08em] text-slate-800">
+                    Bagian II — Pembahasan Teknis, Parameter, Rumus &amp; Rule of Thumb
+                  </h2>
+                </div>
+
+                {filteredChapters.map((ch) => (
+                  <article
+                    key={ch.id}
+                    id={ch.id}
+                    className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs scroll-mt-4"
+                  >
+                    {/* Chapter Header */}
+                    <div className="px-5 sm:px-6 py-4 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-500 text-slate-950">
+                            {ch.code}
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-300">
+                            Acuan: {ch.standardTag}
+                          </span>
+                        </div>
+                        <h3 className="text-base sm:text-lg font-bold tracking-tight">
+                          {ch.title}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab(ch.targetTab)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold bg-white/10 text-white border border-white/20 rounded-lg hover:bg-amber-500 hover:text-slate-950 hover:border-amber-500 transition-colors shrink-0 cursor-pointer print:hidden"
+                      >
+                        <span>{ch.targetLabel}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="p-5 sm:p-6 space-y-6">
+                      {/* Process Narrative */}
+                      <div className="space-y-2.5">
+                        <h4 className="text-[11px] font-bold uppercase tracking-[0.1em] text-slate-500">
+                          1. Narasi Proses &amp; Prinsip Kerja Fisik
+                        </h4>
+                        <div className="space-y-2.5 text-[13px] sm:text-sm text-slate-700 leading-relaxed">
+                          {ch.processNarrative.map((p, idx) => (
+                            <p key={idx}>{p}</p>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Parameter Dictionary Table */}
+                      <div className="space-y-2.5 break-inside-avoid">
+                        <h4 className="text-[11px] font-bold uppercase tracking-[0.1em] text-slate-500">
+                          2. Kamus Parameter — Maksud &amp; Tujuan Rekayasa
+                        </h4>
+                        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+                              <tr>
+                                <th className="py-2.5 px-3 font-bold whitespace-nowrap">
+                                  Simbol
+                                </th>
+                                <th className="py-2.5 px-3 font-bold whitespace-nowrap">
+                                  Parameter
+                                </th>
+                                <th className="py-2.5 px-3 font-bold whitespace-nowrap">
+                                  Satuan
+                                </th>
+                                <th className="py-2.5 px-3 font-bold min-w-[200px]">
+                                  Maksud Fisik
+                                </th>
+                                <th className="py-2.5 px-3 font-bold min-w-[200px]">
+                                  Tujuan Rekayasa
+                                </th>
+                                <th className="py-2.5 px-3 font-bold whitespace-nowrap">
+                                  Rentang Normal
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-slate-700">
+                              {ch.parameters.map((param, idx) => (
+                                <tr
+                                  key={idx}
+                                  className="hover:bg-slate-50/70 align-top"
+                                >
+                                  <td className="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                    {param.symbol}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                                    {param.name}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">
+                                    {param.unit}
+                                  </td>
+                                  <td className="py-2.5 px-3 leading-relaxed">
+                                    {param.meaning}
+                                  </td>
+                                  <td className="py-2.5 px-3 leading-relaxed">
+                                    {param.purpose}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-mono text-[11px] text-amber-800 whitespace-nowrap">
+                                    {param.typicalRange}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      {/* Formulas with MathJax */}
+                      <div className="space-y-2.5 break-inside-avoid">
+                        <h4 className="text-[11px] font-bold uppercase tracking-[0.1em] text-slate-500">
+                          3. Rumus-Rumus Resmi &amp; Persamaan Matematis
+                        </h4>
+                        <div className="space-y-2.5">
+                          {ch.formulas.map((f, idx) => (
+                            <div
+                              key={idx}
+                              className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5"
+                            >
+                              <div className="text-xs font-bold text-slate-800">
+                                {f.label}
+                              </div>
+                              <div className="bg-white border border-slate-200/80 rounded-md px-3 py-2 text-slate-900 overflow-x-auto">
+                                <MathFormula
+                                  tex={f.tex}
+                                  display
+                                  className="text-[13px] sm:text-sm"
+                                />
+                              </div>
+                              <p className="text-[11.5px] text-slate-500 leading-snug">
+                                Catatan: {f.note}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Rules of Thumb */}
+                      <div className="space-y-2.5 break-inside-avoid">
+                        <h4 className="text-[11px] font-bold uppercase tracking-[0.1em] text-amber-700 flex items-center gap-1.5">
+                          <Lightbulb className="w-3.5 h-3.5" />
+                          <span>4. Rule of Thumb &amp; Praktik Terbaik Lapangan</span>
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                          {ch.rulesOfThumb.map((r, idx) => (
+                            <div
+                              key={idx}
+                              className="p-3.5 rounded-lg bg-amber-50/70 border border-amber-200/90 space-y-1"
+                            >
+                              <div className="text-xs font-bold text-amber-950">
+                                {r.rule}
+                              </div>
+                              <p className="text-[11.5px] text-amber-900/90 leading-relaxed">
+                                {r.detail}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Standards */}
+                      <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                          <ShieldCheck className="w-3.5 h-3.5 text-slate-600" />
+                          Standar:
+                        </span>
+                        {ch.standards.map((std, idx) => (
+                          <span
+                            key={idx}
+                            className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-medium"
+                          >
+                            {std}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
+
+            {/* PART III: MASTER RULES, SOP, TROUBLESHOOTING, STANDARDS, GLOSSARY */}
+            {(filteredMasterRules.length > 0 ||
+              filteredSop.length > 0 ||
+              filteredTroubleshooting.length > 0 ||
+              filteredStandards.length > 0 ||
+              filteredGlossary.length > 0) && (
+              <section className="space-y-5">
+                <div className="flex items-center gap-2 border-b border-slate-300 pb-2">
+                  <ShieldCheck className="w-4 h-4 text-amber-600" />
+                  <h2 className="text-sm font-bold uppercase tracking-[0.08em] text-slate-800">
+                    Bagian III — Referensi Cepat, SOP, Troubleshooting &amp; Glosarium
+                  </h2>
+                </div>
+
+                {/* Master Rules of Thumb */}
+                {filteredMasterRules.length > 0 && (
+                  <div
+                    id="sec-master-rules"
+                    className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-3 scroll-mt-4 break-inside-avoid"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Lightbulb className="w-4 h-4 text-amber-600" />
+                      <h3 className="text-base font-bold text-slate-900">
+                        Tabel Master Rule of Thumb (Ringkasan Eksekutif)
+                      </h3>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                          <tr>
+                            <th className="py-2.5 px-3 font-bold">Domain</th>
+                            <th className="py-2.5 px-3 font-bold">Parameter</th>
+                            <th className="py-2.5 px-3 font-bold">Nilai Patokan</th>
+                            <th className="py-2.5 px-3 font-bold">
+                              Implikasi Rekayasa
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-slate-700">
+                          {filteredMasterRules.map((row, idx) => (
+                            <tr key={idx} className="hover:bg-slate-50/70">
+                              <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                                {row.domain}
+                              </td>
+                              <td className="py-2 px-3 whitespace-nowrap">
+                                {row.metric}
+                              </td>
+                              <td className="py-2 px-3 font-mono font-semibold text-amber-800 whitespace-nowrap">
+                                {row.ruleValue}
+                              </td>
+                              <td className="py-2 px-3 leading-relaxed">
+                                {row.implication}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* SOP 8 Steps */}
+                {filteredSop.length > 0 && (
+                  <div
+                    id="sec-sop"
+                    className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-3 scroll-mt-4 break-inside-avoid"
+                  >
+                    <div className="flex items-center gap-2">
+                      <ListChecks className="w-4 h-4 text-slate-700" />
+                      <h3 className="text-base font-bold text-slate-900">
+                        SOP 8 Langkah Perancangan Paket Roots Blower
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {filteredSop.map((s) => (
+                        <div
+                          key={s.step}
+                          className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/60 flex flex-col justify-between gap-2.5"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                                {s.step}
+                              </span>
+                              <span className="text-xs font-bold text-slate-900">
+                                {s.title}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              {s.detail}
+                            </p>
+                          </div>
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => onNavigateTab(s.tab)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 hover:text-amber-900 cursor-pointer print:hidden"
+                            >
+                              <span>Buka modul terkait</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+                    </div>
+                  </div>
+                )}
+
+                {/* Troubleshooting */}
+                {filteredTroubleshooting.length > 0 && (
+                  <div
+                    id="sec-troubleshooting"
+                    className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-3 scroll-mt-4 break-inside-avoid"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Wrench className="w-4 h-4 text-slate-700" />
+                      <h3 className="text-base font-bold text-slate-900">
+                        Troubleshooting Peringatan &amp; Gejala Lapangan
+                      </h3>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                          <tr>
+                            <th className="py-2.5 px-3 font-bold min-w-[180px]">
+                              Gejala / Peringatan
+                            </th>
+                            <th className="py-2.5 px-3 font-bold min-w-[200px]">
+                              Kemungkinan Penyebab
+                            </th>
+                            <th className="py-2.5 px-3 font-bold min-w-[220px]">
+                              Tindakan Perbaikan
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-slate-700">
+                          {filteredTroubleshooting.map((row, idx) => (
+                            <tr
+                              key={idx}
+                              className="hover:bg-slate-50/70 align-top"
+                            >
+                              <td className="py-2.5 px-3 font-semibold text-rose-800">
+                                {row.symptom}
+                              </td>
+                              <td className="py-2.5 px-3 leading-relaxed">
+                                {row.cause}
+                              </td>
+                              <td className="py-2.5 px-3 leading-relaxed text-slate-900">
+                                {row.action}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Standards Matrix */}
+                {filteredStandards.length > 0 && (
+                  <div
+                    id="sec-standards"
+                    className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-3 scroll-mt-4 break-inside-avoid"
+                  >
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-slate-700" />
+                      <h3 className="text-base font-bold text-slate-900">
+                        Matriks Standar Resmi &amp; Regulasi Acuan
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {filteredStandards.map((s, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-lg bg-slate-50 border border-slate-200/90 space-y-0.5"
+                        >
+                          <div className="font-mono text-xs font-bold text-slate-900">
+                            {s.code}
+                          </div>
+                          <p className="text-[11.5px] text-slate-600 leading-relaxed">
+                            {s.scope}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Glossary A-Z */}
+                {filteredGlossary.length > 0 && (
+                  <div
+                    id="sec-glossary"
+                    className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-3 scroll-mt-4 break-inside-avoid"
+                  >
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-slate-700" />
+                      <h3 className="text-base font-bold text-slate-900">
+                        Glosarium Teknis A–Z
+                      </h3>
+                    </div>
+                    <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 text-xs">
+                      {filteredGlossary.map((g, idx) => (
+                        <div
+                          key={idx}
+                          className="py-2 border-b border-slate-100 space-y-0.5"
+                        >
+                          <dt className="font-bold text-slate-900">{g.term}</dt>
+                          <dd className="text-slate-600 leading-relaxed">
+                            {g.meaning}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* License & Attribution Footer */}
+            <footer className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-slate-600 break-inside-avoid">
+              <div>
+                <span className="font-semibold text-slate-900">
+                  © 2026 Eko Sungkowo
+                </span>{' '}
+                · Hak cipta dilindungi (All Rights Reserved) · Kontak:{' '}
+                <a
+                  href="mailto:mediasarangtawon.com@gmail.com"
+                  className="font-mono text-slate-800 hover:text-amber-700 underline decoration-slate-300 underline-offset-2"
+                >
+                  mediasarangtawon.com@gmail.com
+                </a>
+              </div>
+              <div className="text-slate-500">
+                Lihat <span className="font-mono">LICENSE</span>,{' '}
+                <span className="font-mono">THIRD_PARTY_NOTICES.md</span> &amp;{' '}
+                <span className="font-mono">README.md</span>
+              </div>
+            </footer>
           </div>
         </div>
       </div>

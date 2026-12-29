@@ -198,7 +198,7 @@ export function CadFeatureTree({
         </div>
       </div>
 
-      {/* Scrollable SolidWorks Feature Tree */}
+      {/* Scrollable CAD Feature Tree */}
       <div className="flex-1 overflow-y-auto px-2 py-2 space-y-2">
         {FEATURE_GROUPS.map((group) => {
           const filtered = group.items.filter(

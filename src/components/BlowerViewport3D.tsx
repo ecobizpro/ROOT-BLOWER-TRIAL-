@@ -14,7 +14,7 @@ import {
   type BlowerAssemblyRefs,
   type DisplayStyle,
 } from '../three/rootsBlowerAssembly';
-import { sampleAnsysColormap } from '../three/rootsProfiles';
+import { sampleJetColormap } from '../three/rootsProfiles';
 import type {
   BlowerParams,
   EngineeringMode,
@@ -495,7 +495,7 @@ export const BlowerViewport3D = forwardRef<
             t * (0.45 + 0.55 * (curParams.pressureKpa / 80)) +
               (t > 0.55 ? Math.max(0, pulseWave) * 0.35 : 0)
           );
-          sampleAnsysColormap(pVal, _color);
+          sampleJetColormap(pVal, _color);
           asm.cfdParticles.setColorAt(i, _color);
         }
         asm.cfdParticles.instanceMatrix.needsUpdate = true;
@@ -683,7 +683,7 @@ export const BlowerViewport3D = forwardRef<
       <div
         ref={mountRef}
         className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
-        aria-label="Viewport 3D SolidWorks & ANSYS Roots Blower"
+        aria-label="Viewport 3D CAD & CAE Roots Blower"
       />
       {contextLost && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#EBF1F7] text-slate-700 text-sm">

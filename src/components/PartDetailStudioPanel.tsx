@@ -105,7 +105,7 @@ export function PartDetailStudioPanel({
         a.download = filename;
         a.click();
       };
-      wm.src = '/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp';
+      wm.src = `${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`;
     };
     baseImg.src = dataUrl;
   };
@@ -377,7 +377,7 @@ export function PartDetailStudioPanel({
                   </div>
                   {/* Bottom-Right MST Watermark */}
                   <img
-                    src="/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp"
+                    src={`${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`}
                     alt="MST Pasti Nempel"
                     className="pointer-events-none select-none absolute bottom-2 right-2.5 z-10 w-24 sm:w-32 h-auto opacity-45"
                   />

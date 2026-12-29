@@ -391,3 +391,35 @@ export function computeElectricMotor(inputs: ElectricMotorInputs): ElectricMotor
     warnings,
   };
 }
+
+/** Generates an ideal, zero-warning IEC electric motor preset matched to active blower shaft power. */
+export function recommendElectricMotorPreset(
+  shaftPowerKw: number
+): ElectricMotorInputs {
+  const driveEff = 0.96;
+  const serviceFactor = 1.15;
+  const reqOutKw = Math.max(0.2, (shaftPowerKw / driveEff) * serviceFactor);
+  const autoMotorKw =
+    STANDARD_IEC_MOTORS_KW.find((k) => k >= reqOutKw) ??
+    STANDARD_IEC_MOTORS_KW[STANDARD_IEC_MOTORS_KW.length - 1];
+  const starterType: StarterType = autoMotorKw >= 11 ? 'STAR_DELTA' : 'DOL';
+
+  return {
+    phase: '3P',
+    voltageV: 380,
+    frequencyHz: 50,
+    poles: 4,
+    effClass: 'IE3',
+    starterType,
+    requiredShaftKw: Number(shaftPowerKw.toFixed(2)),
+    driveEff,
+    serviceFactor,
+    useManualMotorKw: false,
+    manualMotorKw: autoMotorKw,
+    powerFactor: 0.85,
+    targetPowerFactor: 0.95,
+    cableLengthM: 25,
+    hoursPerDay: 16,
+    tariffIdrPerKwh: 1445,
+  };
+}

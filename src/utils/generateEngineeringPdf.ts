@@ -141,7 +141,7 @@ export async function generateEngineeringPdf(payload: EngineeringReportPayload):
   });
 
   const wmDataUrl = await loadImageAsPngDataUrl(
-    '/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp'
+    `${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`
   );
 
   // ==================== COVER PAGE ====================
@@ -153,7 +153,7 @@ export async function generateEngineeringPdf(payload: EngineeringReportPayload):
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(251, 191, 36);
-  doc.text('ROOTSBLOWER CAD & FLUENT · ENGINEERING CALCULATION PACKAGE', 16, 22);
+  doc.text('ROOTSBLOWER CAD & CAE · ENGINEERING CALCULATION PACKAGE', 16, 22);
 
   doc.setFontSize(24);
   doc.setTextColor(255, 255, 255);
@@ -246,7 +246,7 @@ export async function generateEngineeringPdf(payload: EngineeringReportPayload):
       ['B. Basis Desain, Lingkungan & Dimensi Paket', 'I. Electric Motor, Starter & Kabel PUIL 2020'],
       ['C. Performa Aerodinamika Blower (ISO 1217)', 'J. Analisis Kebisingan & Kepatuhan K3'],
       ['D. Analisis Termodinamika & Eksergi', 'K. Daftar Komponen / BOM (#1–#31)'],
-      ['E. Analisis CFD Fluent (Aliran & Pulsasi)', 'L. Rekapitulasi Rumus 01–16 & Referensi Ilmiah'],
+      ['E. Analisis CFD (Aliran & Pulsasi)', 'L. Rekapitulasi Rumus 01–16 & Referensi Ilmiah'],
       ['F. Analisis Struktur FEA & Vibrasi Modal', 'M. Peringatan, Rekomendasi & Checklist'],
       ['G. Analisis Multibody Dynamics (MBD)', 'N. Pengesahan, Revisi & Disclaimer Teknis'],
     ],
@@ -347,13 +347,13 @@ export async function generateEngineeringPdf(payload: EngineeringReportPayload):
   });
   y = getLastY(doc, y + 32) + 6;
 
-  // E. CFD Fluent
-  y = addSectionHeader(doc, 'E', 'Analisis CFD Fluent (Aliran & Pulsasi Tekanan)', y);
+  // E. CFD Analysis
+  y = addSectionHeader(doc, 'E', 'Analisis CFD (Aliran & Pulsasi Tekanan)', y);
   autoTable(doc, {
     startY: y,
     margin: { left: 14, right: 14 },
     theme: 'striped',
-    head: [['Parameter CFD Fluent', 'Nilai', 'Parameter CFD Fluent', 'Nilai']],
+    head: [['Parameter CFD', 'Nilai', 'Parameter CFD', 'Nilai']],
     styles: { fontSize: 8, cellPadding: 2.2 },
     headStyles: { fillColor: [2, 132, 199] },
     body: [
@@ -387,7 +387,7 @@ export async function generateEngineeringPdf(payload: EngineeringReportPayload):
   y = getLastY(doc, y + 32) + 6;
 
   // G. Multibody Dynamics (MBD)
-  y = addSectionHeader(doc, 'G', 'Analisis Multibody Dynamics (MBD — RecurDyn Style)', y);
+  y = addSectionHeader(doc, 'G', 'Analisis Multibody Dynamics (MBD — Sistem Terkopel)', y);
   autoTable(doc, {
     startY: y,
     margin: { left: 14, right: 14 },
@@ -585,7 +585,7 @@ export async function generateEngineeringPdf(payload: EngineeringReportPayload):
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      `RootsBlower CAD & Fluent · Engineering Report (${spec.modelCode} / ${rotorLabel})`,
+      `RootsBlower CAD & CAE · Engineering Report (${spec.modelCode} / ${rotorLabel})`,
       14,
       9
     );

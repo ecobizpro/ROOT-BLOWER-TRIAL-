@@ -609,7 +609,7 @@ export function ExplodedDiagramPanel({
         <div className="xl:col-span-7 bg-white border-b xl:border-b-0 xl:border-r border-slate-200 flex flex-col xl:min-h-0 xl:overflow-auto p-3 sm:p-4">
           <div className="relative flex-1 min-h-[260px] sm:min-h-[420px] bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col">
             <img
-              src="/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp"
+              src={`${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`}
               alt="MST Pasti Nempel"
               className="pointer-events-none select-none absolute bottom-2 sm:bottom-3 right-2 sm:right-4 z-10 w-24 sm:w-36 h-auto opacity-45"
             />

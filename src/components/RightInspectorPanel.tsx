@@ -102,7 +102,7 @@ export function RightInspectorPanel({
 
   const tabs: { id: InspectorTab; label: string }[] = [
     { id: 'geometry', label: 'Geometry' },
-    { id: 'cfd', label: 'Fluent CFD' },
+    { id: 'cfd', label: 'CFD Flow' },
     { id: 'fea', label: 'FEA & Vib' },
     { id: 'noise', label: 'Kebisingan' },
   ];
@@ -195,7 +195,7 @@ export function RightInspectorPanel({
                 : tab === 'cfd'
                 ? 'Boundary Conditions (CFD)'
                 : tab === 'fea'
-                ? 'ANSYS Mechanical FEA & Modal'
+                ? 'Structural FEA & Modal'
                 : 'Parameter Akustik (1 m)'}
             </h3>
             <button
@@ -332,7 +332,7 @@ export function RightInspectorPanel({
         <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2.5">
           <h3 className="text-xs font-bold text-slate-900">
             {tab === 'cfd'
-              ? 'Hasil ANSYS Fluent CFD'
+              ? 'Hasil Simulasi CFD'
               : tab === 'fea'
               ? 'Hasil Structural & Modal FEA'
               : tab === 'noise'

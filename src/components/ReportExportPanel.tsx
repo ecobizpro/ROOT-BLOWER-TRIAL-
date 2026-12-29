@@ -25,10 +25,12 @@ import {
 import {
   BORE_CLASS_CATALOG,
   computePackageDimensions,
-  selectStandardMotorKw,
 } from '../data/boreCatalog';
 import type { CfdFeaResult } from '../data/cfdFeaPhysics';
-import { computeElectricMotor } from '../data/electricMotorPhysics';
+import {
+  computeElectricMotor,
+  recommendElectricMotorPreset,
+} from '../data/electricMotorPhysics';
 import { ALL_DETAIL_PARTS } from '../data/explodedPartsCatalog';
 import type { MbdMetrics } from '../data/multibodyPhysics';
 import {
@@ -60,14 +62,14 @@ const REPORT_SECTIONS: { code: string; title: string; detail: string; tab?: Acti
   { code: 'B', title: 'Basis Desain & Dimensi Paket', detail: 'Bore DN40–300, flange, dimensi skid, massa & konfigurasi rotor', tab: 'catalog' },
   { code: 'C', title: 'Sweep Performa ISO 1217', detail: 'Tabel performa lintas RPM & tekanan diferensial terhadap kurva kerja', tab: 'catalog' },
   { code: 'D', title: 'Analisis Termodinamika', detail: 'Sifat udara psikrometrik, proses isentropik/politropik, P–V, T–s, panas buang', tab: 'thermo' },
-  { code: 'E', title: 'Simulasi CFD Fluent', detail: 'Bilangan Re/Ma, pulsa aliran, aliran balik, pressure drop & rugi tip', tab: 'cfd' },
+  { code: 'E', title: 'Simulasi CFD (Aliran)', detail: 'Bilangan Re/Ma, pulsa aliran, aliran balik, pressure drop & rugi tip', tab: 'cfd' },
   { code: 'F', title: 'Analisis FEA & Modal', detail: 'Tegangan Von Mises, lendutan poros, fatigue Goodman, frekuensi natural', tab: 'fea' },
   { code: 'G', title: 'Multibody Dynamics (MBD)', detail: 'Timing gear heliks, inersia rotor, belt whip, umur ISO 281 L10h, isolator', tab: 'mbd' },
   { code: 'H', title: 'Transmisi Pulley & V-Belt', detail: 'ISO 4183/5292, rasio kecepatan, jumlah sabuk, tegangan & cek defleksi', tab: 'pulley' },
   { code: 'I', title: 'Electric Motor & PUIL 2020', detail: 'IEC 60034 IE3, arus FLA/start, breaker, TOR, kabel, ΔV & estimasi PLN', tab: 'motor' },
   { code: 'J', title: 'Akustik & Kepatuhan K3', detail: 'Spektrum oktaf, atenuasi silencer/enclosure, batas paparan Permenaker', tab: 'noise' },
   { code: 'K', title: 'Daftar Komponen (BOM #1–#31)', detail: 'Seluruh part assembly, kode, material, kuantitas & spesifikasi teknis', tab: 'exploded' },
-  { code: 'L', title: 'Referensi Ilmiah Resmi [1]–[12]', detail: 'ISO 1217, ISO 281, ISO 5292, IEC 60034, PUIL 2020, Shigley, ANSYS, dsb.', tab: 'calculator' },
+  { code: 'L', title: 'Referensi Ilmiah Resmi [1]–[12]', detail: 'ISO 1217, ISO 281, ISO 5292, IEC 60034, PUIL 2020, Shigley, White, dsb.', tab: 'calculator' },
   { code: 'M', title: 'Peringatan & Rekomendasi Teknis', detail: 'Evaluasi otomatis potensi bahaya beban, kecepatan sabuk, ΔV & kebisingan' },
   { code: 'N', title: 'Pengesahan & Disclaimer', detail: 'Blok tanda tangan penyusun, pemeriksa & penanggung jawab dokumen' },
 ];
@@ -129,22 +131,9 @@ export function ReportExportPanel({
   const motor = useMemo(
     () =>
       computeElectricMotor({
-        phase: '3P',
-        voltageV: 380,
-        frequencyHz: 50,
-        poles: 4,
-        effClass: 'IE3',
-        starterType: cfdFea.fea.pShaftKw >= 11 ? 'STAR_DELTA' : 'DOL',
-        requiredShaftKw: cfdFea.fea.pShaftKw,
+        ...recommendElectricMotorPreset(cfdFea.fea.pShaftKw),
         driveEff: pulleyInputs.beltEff,
-        serviceFactor: 1.15,
-        useManualMotorKw: false,
-        manualMotorKw: selectStandardMotorKw(cfdFea.fea.pShaftKw),
-        powerFactor: 0.85,
-        targetPowerFactor: 0.95,
         cableLengthM: 35,
-        hoursPerDay: 16,
-        tariffIdrPerKwh: 1445,
       }),
     [cfdFea.fea.pShaftKw, pulleyInputs.beltEff]
   );
@@ -338,7 +327,7 @@ export function ReportExportPanel({
 
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Memuat halaman sampul, logo watermark MST, ringkasan eksekutif, tabel
-                sweep ISO 1217, Termodinamika, CFD Fluent, FEA, Multibody Dynamics,
+                sweep ISO 1217, Termodinamika, CFD, FEA, Multibody Dynamics,
                 Pulley & V-Belt, Electric Motor & PUIL 2020, Akustik K3, BOM lengkap
                 (#1–#31), referensi ilmiah resmi [1]–[12], rekomendasi teknis, dan blok
                 pengesahan.
@@ -640,7 +629,7 @@ export function ReportExportPanel({
             <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1">
               <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
                 <Wind className="w-3.5 h-3.5 text-sky-600" />
-                CFD Fluent
+                Simulasi CFD
               </div>
               <div className="text-sm font-mono font-bold text-slate-900">
                 Pulsa {cfdFea.cfd.pulsationRipplePct.toFixed(1)}%

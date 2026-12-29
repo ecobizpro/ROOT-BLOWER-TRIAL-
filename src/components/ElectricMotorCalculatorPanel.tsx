@@ -5,11 +5,13 @@ import {
   Calculator,
   CheckCircle2,
   RefreshCw,
+  RotateCcw,
   Zap,
 } from 'lucide-react';
 import { STANDARD_IEC_MOTORS_KW } from '../data/boreCatalog';
 import {
   computeElectricMotor,
+  recommendElectricMotorPreset,
   type EfficiencyClass,
   type ElectricMotorInputs,
   type StarterType,
@@ -31,24 +33,9 @@ export function ElectricMotorCalculatorPanel({
   activeShaftPowerKw,
   onOpenCalculator,
 }: ElectricMotorCalculatorPanelProps) {
-  const [inputs, setInputs] = useState<ElectricMotorInputs>({
-    phase: '3P',
-    voltageV: 380,
-    frequencyHz: 50,
-    poles: 4,
-    effClass: 'IE3',
-    starterType: 'STAR_DELTA',
-    requiredShaftKw: Number(activeShaftPowerKw.toFixed(2)),
-    driveEff: 0.96,
-    serviceFactor: 1.15,
-    useManualMotorKw: false,
-    manualMotorKw: 15,
-    powerFactor: 0.85,
-    targetPowerFactor: 0.95,
-    cableLengthM: 25,
-    hoursPerDay: 16,
-    tariffIdrPerKwh: 1445,
-  });
+  const [inputs, setInputs] = useState<ElectricMotorInputs>(() =>
+    recommendElectricMotorPreset(activeShaftPowerKw)
+  );
 
   const result = useMemo(() => computeElectricMotor(inputs), [inputs]);
 
@@ -59,11 +46,15 @@ export function ElectricMotorCalculatorPanel({
     setInputs((prev) => ({ ...prev, [key]: val }));
   };
 
+  const resetToIdeal = () => {
+    setInputs(recommendElectricMotorPreset(activeShaftPowerKw));
+  };
+
   const syncFromBlower = () => {
     setInputs((prev) => ({
-      ...prev,
-      requiredShaftKw: Number(activeShaftPowerKw.toFixed(2)),
-      useManualMotorKw: false,
+      ...recommendElectricMotorPreset(activeShaftPowerKw),
+      hoursPerDay: prev.hoursPerDay,
+      tariffIdrPerKwh: prev.tariffIdrPerKwh,
     }));
   };
 
@@ -183,15 +174,24 @@ export function ElectricMotorCalculatorPanel({
             <button
               type="button"
               onClick={syncFromBlower}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-md transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-md transition-colors whitespace-nowrap cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Sinkron dari {activeBoreLabel} ({activeShaftPowerKw.toFixed(1)} kW)
             </button>
             <button
               type="button"
+              onClick={resetToIdeal}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+              title="Kembalikan seluruh parameter ke nilai default ideal tanpa peringatan"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
+              Reset Default
+            </button>
+            <button
+              type="button"
               onClick={onOpenCalculator}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-md transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-md transition-colors whitespace-nowrap cursor-pointer"
             >
               <Calculator className="w-3.5 h-3.5 text-slate-600" />
               Kalkulator Blower
@@ -201,13 +201,23 @@ export function ElectricMotorCalculatorPanel({
 
         {/* Status / Warning Banner */}
         {result.warnings.length > 0 ? (
-          <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 flex items-start gap-2.5 text-xs text-amber-950">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              {result.warnings.map((w) => (
-                <div key={w}>{w}</div>
-              ))}
+          <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                {result.warnings.map((w) => (
+                  <div key={w}>{w}</div>
+                ))}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={resetToIdeal}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset ke Default Ideal
+            </button>
           </div>
         ) : (
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium text-emerald-900">

@@ -22,7 +22,7 @@ async function loadLogoBase64(): Promise<string> {
       }
     };
     img.onerror = () => resolve('');
-    img.src = '/assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp';
+    img.src = `${import.meta.env.BASE_URL}assets/aistudio/Logo_MST_pastinempel_a9ae50c6.webp`;
   });
 }
 
@@ -115,7 +115,7 @@ export async function exportStandaloneOfflineHtml(
 <nav class="no-print" id="navTabs">
   <button class="active" data-tab="overview">Katalog DN40–300</button>
   <button data-tab="thermo">Termodinamika</button>
-  <button data-tab="cfdfea">CFD Fluent &amp; FEA</button>
+  <button data-tab="cfdfea">CFD &amp; FEA</button>
   <button data-tab="mbd">Multibody (MBD)</button>
   <button data-tab="pulley">Pulley &amp; V-Belt</button>
   <button data-tab="motor">Electric Motor</button>
@@ -154,7 +154,7 @@ export async function exportStandaloneOfflineHtml(
     </div>
   </section>
 
-  <!-- TAB 3: CFD Fluent & FEA -->
+  <!-- TAB 3: CFD & FEA -->
   <section class="tab-pane" id="tab-cfdfea">
     <div class="grid g5" id="kpiCfdFea"></div>
     <div class="grid g2">

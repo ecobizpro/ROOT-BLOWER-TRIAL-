@@ -613,7 +613,7 @@ export function MathCalculatorPanel({
     },
     {
       no: '11',
-      title: 'CFD Fluent: Kecepatan Pipa & Bilangan Reynolds',
+      title: 'Simulasi CFD: Kecepatan Pipa & Bilangan Reynolds',
       symbolic: 'v_1 = \\frac{Q_s}{60 A}, \\qquad Re = \\frac{\\rho_1 v_1 D}{\\mu}',
       substituted: `v_1 = ${cfdFea.cfd.pipeVelocityInMs.toFixed(2)}\\;\\text{m/s}, \\; v_2 = ${cfdFea.cfd.pipeVelocityOutMs.toFixed(2)}\\;\\text{m/s}, \\; Re = \\mathbf{${Math.round(cfdFea.cfd.reynoldsNo).toLocaleString()}}`,
       badge: `${cfdFea.cfd.flowRegime} · Ma ${cfdFea.cfd.machNo.toFixed(3)}`,
@@ -622,7 +622,7 @@ export function MathCalculatorPanel({
     },
     {
       no: '12',
-      title: 'CFD Fluent: Tekanan Dinamis & Pulsasi BPF',
+      title: 'Simulasi CFD: Tekanan Dinamis & Pulsasi BPF',
       symbolic: 'q_1 = \\tfrac{1}{2}\\rho_1 v_1^2, \\qquad \\Delta P_{\\text{ripple}} = \\Delta P \\cdot \\delta_p',
       substituted: `q_1 = ${cfdFea.cfd.dynamicPressureInKpa.toFixed(2)}\\;\\text{kPa}, \\; \\Delta P_{\\text{sil}} = ${cfdFea.cfd.silencerDeltaPKpa.toFixed(2)}\\;\\text{kPa}, \\; \\text{Ripple} = \\mathbf{\\pm${cfdFea.cfd.deltaPRippleKpa.toFixed(1)}\\;\\text{kPa}}`,
       badge: `±${cfdFea.cfd.pulsationRipplePct.toFixed(1)}% · St ${cfdFea.cfd.strouhalNo.toFixed(2)}`,
@@ -967,15 +967,15 @@ export function MathCalculatorPanel({
               </div>
             </div>
 
-            {/* Ringkasan Kalkulasi CFD Fluent & Mechanical FEA (Synced) */}
+            {/* Ringkasan Kalkulasi Simulasi CFD & Mechanical FEA (Synced) */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              {/* Live CFD Fluent Card */}
+              {/* Live CFD Card */}
               <div className="bg-white border border-sky-200 rounded-lg p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-sky-100">
                   <div className="flex items-center gap-2">
                     <Wind className="w-4 h-4 text-sky-600 shrink-0" />
                     <h2 className="text-sm font-bold text-slate-900">
-                      Informasi Kalkulasi CFD Fluent
+                      Informasi Kalkulasi Analisis CFD
                     </h2>
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800 whitespace-nowrap">
                       {cfdFea.cfd.flowRegime}
@@ -1136,7 +1136,7 @@ export function MathCalculatorPanel({
               </div>
             </div>
 
-            {/* Ringkasan Kalkulasi Multibody Dynamics (RecurDyn-Style, Synced) */}
+            {/* Ringkasan Kalkulasi Multibody Dynamics (MBD, Synced) */}
             <div className="bg-white border border-emerald-200 rounded-lg p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-emerald-100">
                 <div className="flex items-center gap-2">

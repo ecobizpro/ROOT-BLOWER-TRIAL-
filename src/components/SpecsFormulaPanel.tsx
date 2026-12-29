@@ -18,7 +18,7 @@ export function SpecsFormulaPanel({ onOpenCalculator }: SpecsFormulaPanelProps) 
               Daftar Komponen & Metodologi Simulasi
             </p>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">
-              Bill of Materials Rakitan Skid & Boundary Conditions ANSYS
+              Bill of Materials Rakitan Skid & Boundary Conditions CAE
             </h1>
           </div>
           {onOpenCalculator && (
@@ -102,11 +102,11 @@ export function SpecsFormulaPanel({ onOpenCalculator }: SpecsFormulaPanelProps) 
               <p className="text-xs font-mono text-blue-700">{part.material}</p>
               <div className="pt-2 border-t border-slate-100 space-y-2 text-xs text-slate-600 leading-relaxed">
                 <p>
-                  <span className="text-slate-900 font-semibold">SolidWorks CAD: </span>
+                  <span className="text-slate-900 font-semibold">3D CAD: </span>
                   {part.cadNote}
                 </p>
                 <p>
-                  <span className="text-slate-900 font-semibold">Fluent CFD: </span>
+                  <span className="text-slate-900 font-semibold">Simulasi CFD: </span>
                   {part.cfdNote}
                 </p>
                 <p>
@@ -121,7 +121,7 @@ export function SpecsFormulaPanel({ onOpenCalculator }: SpecsFormulaPanelProps) 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-2">
           <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-2.5">
             <h3 className="text-sm font-semibold text-slate-900">
-              Setup ANSYS Fluent (CFD Transient)
+              Setup Simulasi CFD (Transient)
             </h3>
             <ul className="text-xs text-slate-600 space-y-1.5 leading-relaxed">
               <li>• Solver: Pressure-Based Transient · k-ω SST Turbulence</li>
@@ -133,7 +133,7 @@ export function SpecsFormulaPanel({ onOpenCalculator }: SpecsFormulaPanelProps) 
 
           <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-2.5">
             <h3 className="text-sm font-semibold text-slate-900">
-              Setup ANSYS Mechanical (Static Structural FEA)
+              Setup Structural FEA (Static Structural)
             </h3>
             <ul className="text-xs text-slate-600 space-y-1.5 leading-relaxed">
               <li>• Material: GGG-50 (Yield 320 MPa), Poros 42CrMo4 (Yield 650 MPa), Frame SS400</li>
@@ -145,7 +145,7 @@ export function SpecsFormulaPanel({ onOpenCalculator }: SpecsFormulaPanelProps) 
 
           <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-2.5">
             <h3 className="text-sm font-semibold text-slate-900">
-              Setup ANSYS Modal & Harmonic Vibration
+              Setup Modal & Harmonic Vibration
             </h3>
             <ul className="text-xs text-slate-600 space-y-1.5 leading-relaxed">
               <li>• Ekstraksi 6 Mode Natural pertama (56–210 Hz) untuk skid terkopel</li>

@@ -95,7 +95,7 @@ export interface BlowerMetrics {
 }
 
 /**
- * Computes realistic Roots Blower thermodynamic, Fluent CFD pulsation,
+ * Computes realistic Roots Blower thermodynamic, CFD pulsation,
  * Mechanical FEA stress, and modal vibration metrics for 3-Lobe vs Bi-Lobe.
  * Baseline geometry: DN125 class bare-shaft blower (displacement ~ 3.45 L/rev).
  */
@@ -139,7 +139,7 @@ export function computeBlowerMetrics(
     (tAbsIn * (Math.pow(pressureRatio, 0.2857) - 1)) / thermalEff;
   const dischargeTempC = ambientTempC + deltaT;
 
-  // ANSYS Fluent CFD Pulsation:
+  // CFD Flow Pulsation:
   // 3-Lobe produces 6 pulses/rev (~13.5% pressure ripple)
   // Bi-Lobe produces 4 pulses/rev (~36.5% pressure ripple due to sudden backflow)
   const pulsesPerRev = isTri ? 6 : 4;
@@ -157,7 +157,7 @@ export function computeBlowerMetrics(
   const silencerAttenuationDba = isTri ? 22.5 : 19.5;
   const silencedNoiseDba = bareNoiseDba - silencerAttenuationDba;
 
-  // ANSYS Mechanical FEA (Rotor + Shaft + Base Frame under DeltaP + V-belt pull)
+  // Structural FEA (Rotor + Shaft + Base Frame under DeltaP + V-belt pull)
   // Yield strength of Ductile Iron GGG-50 / Alloy Steel 42CrMo4 shaft = 310 MPa
   const baseLoadFactor = pressureKpa / 50;
   const maxVonMisesMpa =
@@ -169,7 +169,7 @@ export function computeBlowerMetrics(
   const framePeakStressMpa =
     (isTri ? 24.2 : 33.6) * (0.5 + 0.55 * baseLoadFactor);
 
-  // ANSYS Mechanical Modal & Harmonic Vibration
+  // Modal & Harmonic Vibration
   // Skid frame + motor + vertical intake silencer natural modes
   const naturalFreqsHz: [number, number, number] = isTri
     ? [58.4, 114.2, 196.5]

@@ -58,7 +58,7 @@ export function CadDrawingSheet({ params, onChangeLobe }: CadDrawingSheetProps) 
   const [projectName, setProjectName] = useState('UNIT SKID ROOTS BLOWER DN125');
   const [engineerName, setEngineerName] = useState('Tim Engineering Mekanikal');
   const [showDimensions, setShowDimensions] = useState(true);
-  const [showAnsysOverlay, setShowAnsysOverlay] = useState(true);
+  const [showAnalysisOverlay, setShowAnalysisOverlay] = useState(true);
 
   const metrics = useMemo(
     () =>
@@ -270,8 +270,8 @@ export function CadDrawingSheet({ params, onChangeLobe }: CadDrawingSheetProps) 
             <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
               <input
                 type="checkbox"
-                checked={showAnsysOverlay}
-                onChange={(e) => setShowAnsysOverlay(e.target.checked)}
+                checked={showAnalysisOverlay}
+                onChange={(e) => setShowAnalysisOverlay(e.target.checked)}
                 className="accent-amber-600"
               />
               Anotasi CFD & FEA
@@ -611,7 +611,7 @@ export function CadDrawingSheet({ params, onChangeLobe }: CadDrawingSheetProps) 
             )}
 
             {/* CFD Flow Arrows */}
-            {showAnsysOverlay && (
+            {showAnalysisOverlay && (
               <g>
                 <path
                   d="M348,80 L348,112 M402,80 L402,112"
@@ -772,7 +772,7 @@ export function CadDrawingSheet({ params, onChangeLobe }: CadDrawingSheetProps) 
                 DETAIL AKUSTIK SILENCER & DATA SIMULASI ({activeIsTri ? '3-LOBE AKTIF' : 'BI-LOBE AKTIF'} @ {params.rpm} RPM)
               </text>
               <text x="12" y="42" fontFamily="monospace" fontSize="9" fill="#334155">
-                • Fluent CFD Airflow: {metrics.effectiveFlowM3Min.toFixed(2)} m³/min ({metrics.effectiveFlowCfm.toFixed(0)} CFM) | Pulsation BPF: {metrics.pulsationFreqHz.toFixed(1)} Hz ({metrics.pulsationRipplePct.toFixed(1)}%)
+                • CFD Airflow: {metrics.effectiveFlowM3Min.toFixed(2)} m³/min ({metrics.effectiveFlowCfm.toFixed(0)} CFM) | Pulsation BPF: {metrics.pulsationFreqHz.toFixed(1)} Hz ({metrics.pulsationRipplePct.toFixed(1)}%)
               </text>
               <text x="12" y="62" fontFamily="monospace" fontSize="9" fill="#334155">
                 • Mechanical FEA Von Mises Peak: {metrics.maxVonMisesMpa.toFixed(1)} MPa | Safety Factor: {metrics.safetyFactor.toFixed(2)}x | Shaft Defl: {metrics.shaftDeflectionMm.toFixed(3)} mm
@@ -875,10 +875,10 @@ export function CadDrawingSheet({ params, onChangeLobe }: CadDrawingSheetProps) 
               PERANGKAT LUNAK CAD / CAE
             </text>
             <text x="1284" y="148" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#0f172a">
-              SolidWorks 3D Assembly
+              3D CAD Assembly
             </text>
             <text x="1284" y="168" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#2563eb">
-              ANSYS Fluent + Mechanical
+              CFD Flow + Structural FEA
             </text>
 
             <text x="1284" y="222" textAnchor="middle" fontSize="10" fontWeight="700" fill="#475569">

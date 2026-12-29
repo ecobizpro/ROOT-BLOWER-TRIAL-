@@ -104,7 +104,7 @@ export function computeCfdFea(
   const dImpM = dImpMm / 1000;
   const dBoreM = spec.boreMm / 1000;
 
-  // --- CFD FLUENT METRICS ---
+  // --- CFD FLOW METRICS ---
   const boreAreaM2 = (Math.PI * dBoreM * dBoreM) / 4;
   const qThM3Min = (vd * rpm) / 1000;
   const qSlipM3Min = dP === 0 ? 0 : ks * Math.sqrt(dP);

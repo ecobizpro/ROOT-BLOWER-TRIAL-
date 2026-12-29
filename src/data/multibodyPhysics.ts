@@ -77,7 +77,7 @@ export interface MbdTransmissibilityPoint {
 }
 
 /**
- * Computes RecurDyn-style Multibody Dynamics metrics for a complete Roots Blower package:
+ * Computes analytical Multibody Dynamics (MBD) metrics for a complete Roots Blower package:
  * timing gear mesh forces, rotor inertia & torsional fluctuation, V-belt tension/whip,
  * bearing dynamic reactions & ISO 281 L10h life, and 4-mount isolator transmissibility.
  */
